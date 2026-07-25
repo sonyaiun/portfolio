@@ -81,7 +81,11 @@ test.describe('Colour contrast', () => {
     { selector: '.menu-filter [aria-selected="false"]', label: 'unselected filter tab' },
     { selector: '.menu-filter [aria-selected="true"]', label: 'selected filter tab' },
     { selector: '.price', label: 'menu price' },
-    { selector: '.about p', label: 'story body copy' },
+    // The caption inside the story panel is also a <p> in .about, and comes
+    // first in the DOM — excluded here and measured separately below.
+    { selector: '.about p:not(.table-caption)', label: 'story body copy' },
+    // On a gradient, so measured against the scrim behind the caption.
+    { selector: '.table-caption', label: 'story panel caption', background: 'rgb(18, 16, 12)' },
     { selector: '.stat b', label: 'statistic figure' },
     { selector: '.stat span', label: 'statistic caption' },
     { selector: '.hours dt', label: 'opening hours day' },

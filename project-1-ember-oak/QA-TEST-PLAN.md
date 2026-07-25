@@ -5,7 +5,7 @@
 | **Product** | Ember & Oak — single-page site for an independent coffee house, Peckham, London |
 | **Build under test** | `index.html` (static single-file build, no server dependencies) |
 | **Prepared by** | Sofiya Iun — Web Developer & QA |
-| **Document version** | 2.0 |
+| **Document version** | 2.1 |
 | **Last executed** | 25 July 2026 |
 | **Result** | 329 passed / 0 failed / 36 skipped by design, across 5 browser configurations |
 
@@ -485,6 +485,12 @@ Sixteen tests failed on the first run. Every failure was triaged as either a def
 | **DEF-12** | Moderate | The **Book another table** button inherited the cream text colour it uses on dark sections and rendered near-invisible on the parchment confirmation card. Found by looking at the page, not by the suite: every behavioural test passed, because the button was present, labelled, focusable and clickable. TC-13 was written afterwards to close the gap. | Fixed |
 | **DEF-13** | Minor | The focus indicator was a mid-ochre outline that cleared 3:1 on the dark sections but not on the parchment ones. No single mid tone can satisfy both, so the outline now flips with the surface it appears on. WCAG 2.1 SC 1.4.11. | Fixed |
 
+### Third execution — after the Story panel was illustrated
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| **DEF-14** | Moderate | The caption on the story panel rendered at 2.32:1 — dark brown on a near-black surface. `.about p` (one class, one type) outranks `.table-caption` (one class), so the section's body-copy colour won and the caption was never the colour it was written to be. Caught by TC-13 on its first run against the new panel; a reviewer had already looked at the same screenshot and put the dimness down to the small type size. | Fixed |
+
 ### Fixes applied
 
 All fixes were confined to markup, semantics, validation logic and the contrast of existing colours. The design language — palette family, typography, illustration, ring-motif dividers — is unchanged.
@@ -508,6 +514,10 @@ Recorded because they shape how the results should be read, and because each cos
 5. **Automated tests do not see the page.** DEF-12 passed every behavioural check while being invisible on screen. Contrast checking (TC-13) closes part of that gap, but not all of it — layout, hierarchy and legibility still need eyes on the build, and this plan assumes both.
 
 6. **Two Playwright processes fight over one output directory.** Running `npm test` while UI mode is open clears `test-results/` and makes the open session report `ENOENT` against tests that actually passed. Run one at a time.
+
+7. **A specific selector is not always a winning one.** DEF-14 was a class selector losing to a class-plus-type selector written earlier in the file. Worth remembering when a colour "does not apply": check specificity before checking the value.
+
+8. **Two intermittent failures observed across eight full runs**, one in TC-04 and one in TC-12b, both on WebKit-based projects. Each passed in isolation, in a project-scoped run, and in the following full run; no shared state or ordering dependency was found. The working conclusion is CPU contention with five projects running in parallel on a laptop. Retries are deliberately left off outside CI — turning them on locally would hide exactly this kind of signal instead of recording it.
 
 ---
 

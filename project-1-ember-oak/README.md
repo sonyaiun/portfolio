@@ -64,7 +64,7 @@ This is the part that distinguishes the project from a page that merely looks fi
 | **Test cases** | 13, covering booking, trading hours, menu filtering, motion, responsive layout, keyboard access, contrast and cross-browser parity |
 | **Automated tests** | 73 per configuration, on Chromium, Firefox, WebKit, Mobile Chrome and Mobile Safari |
 | **Executed** | 329 passed, 0 failed, 36 skipped by design |
-| **Defects found** | 13 — all fixed and covered by regression tests |
+| **Defects found** | 14 — all fixed and covered by regression tests |
 
 ### What the testing caught
 
