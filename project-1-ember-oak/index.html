@@ -46,6 +46,20 @@
     outline-offset:3px;
   }
 
+  /* Off-screen until tabbed to — first stop for keyboard users. */
+  .skip-link{
+    position:absolute;
+    top:0; left:-9999px;
+    z-index:200;
+    background:var(--ochre-light);
+    color:var(--espresso);
+    padding:0.85rem 1.3rem;
+    font-weight:600;
+    font-size:0.9rem;
+    text-decoration:none;
+  }
+  .skip-link:focus{left:0;}
+
   .ring{
     position:relative;
   }
@@ -103,18 +117,32 @@
 
   @media (max-width:760px){
     .nav-links{
-      position:fixed;
-      top:64px; right:0;
+      /* Anchored to the header itself, so the panel follows its height
+         instead of a hard-coded offset. */
+      position:absolute;
+      top:100%; right:0;
       background:var(--espresso);
       flex-direction:column;
       width:220px;
       padding:1.5rem;
       gap:1.2rem;
       transform:translateX(100%);
-      transition:transform 0.3s ease;
+      /* visibility keeps the closed panel out of the tab order; without it
+         the links stay focusable off-screen. */
+      visibility:hidden;
+      transition:transform 0.3s ease, visibility 0s linear 0.3s;
     }
-    .nav-links.open{transform:translateX(0);}
-    .nav-toggle{display:block;}
+    .nav-links.open{
+      transform:translateX(0);
+      visibility:visible;
+      transition:transform 0.3s ease, visibility 0s;
+    }
+    .nav-toggle{
+      display:grid;
+      place-items:center;
+      min-width:44px;
+      min-height:44px;
+    }
   }
 
   /* HERO */
@@ -315,6 +343,13 @@
     min-height:1.2em;
   }
   .form-msg.ok{color:#9bc07a;}
+  .form-msg.error{color:#e39a6f;}
+
+  /* Invalid fields are marked by outline as well as by the message text,
+     so the state does not rely on colour alone. */
+  input[aria-invalid="true"], select[aria-invalid="true"]{
+    border-color:#e39a6f;
+  }
 
   footer{
     background:var(--espresso-2);
@@ -335,6 +370,8 @@
 </head>
 <body>
 
+<a class="skip-link" href="#main">Skip to content</a>
+
 <nav>
   <div class="logo">Ember <span>&</span> Oak</div>
   <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
@@ -344,6 +381,8 @@
     <li><a href="#book">Visit</a></li>
   </ul>
 </nav>
+
+<main id="main">
 
 <section class="hero">
   <div class="hero-inner">
@@ -439,31 +478,33 @@
       <div class="form-row">
         <div>
           <label for="name">Name</label>
-          <input type="text" id="name" placeholder="Your name" required>
+          <input type="text" id="name" name="name" placeholder="Your name" required aria-describedby="formMsg">
         </div>
         <div>
           <label for="email">Email</label>
-          <input type="email" id="email" placeholder="you@example.com" required>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required aria-describedby="formMsg">
         </div>
       </div>
       <div class="form-row">
         <div>
           <label for="date">Date</label>
-          <input type="date" id="date" required>
+          <input type="date" id="date" name="date" required aria-describedby="formMsg">
         </div>
         <div>
           <label for="guests">Guests</label>
-          <select id="guests" required>
+          <select id="guests" name="guests" required aria-describedby="formMsg">
             <option value="">Select</option>
             <option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option>
           </select>
         </div>
       </div>
       <button type="submit" class="btn btn-primary" style="justify-self:start;">Confirm reservation</button>
-      <p class="form-msg" id="formMsg"></p>
+      <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
     </form>
   </div>
 </section>
+
+</main>
 
 <footer>
   <div class="logo">Ember & Oak</div>
@@ -484,20 +525,61 @@
 
   const form = document.getElementById('bookingForm');
   const msg = document.getElementById('formMsg');
+  const fields = {
+    name: document.getElementById('name'),
+    email: document.getElementById('email'),
+    date: document.getElementById('date'),
+    guests: document.getElementById('guests'),
+  };
+
+  /* Local date, not UTC — toISOString() would roll over a day early or late
+     depending on the visitor's offset. */
+  const localToday = () => {
+    const pad = (n) => String(n).padStart(2, '0');
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  // Let the native picker grey out past dates instead of relying on JS alone.
+  fields.date.min = localToday();
+
+  const clearErrors = () =>
+    Object.values(fields).forEach((el) => el.setAttribute('aria-invalid', 'false'));
+
+  const reject = (message, invalid) => {
+    clearErrors();
+    invalid.forEach((el) => el.setAttribute('aria-invalid', 'true'));
+    msg.textContent = message;
+    msg.classList.remove('ok');
+    msg.classList.add('error');
+    // Send the user straight to the field that needs attention.
+    if (invalid[0]) invalid[0].focus();
+  };
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('name').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const date = document.getElementById('date').value;
-    const guests = document.getElementById('guests').value;
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const name = fields.name.value.trim();
+    const email = fields.email.value.trim();
+    const date = fields.date.value;
+    const guests = fields.guests.value;
 
-    if(!name || !emailOk || !date || !guests){
-      msg.textContent = 'Please fill in every field with a valid email.';
-      msg.classList.remove('ok');
-      return;
+    const empty = Object.entries({ name, email, date, guests })
+      .filter(([, value]) => !value)
+      .map(([key]) => fields[key]);
+
+    if(empty.length){
+      return reject('Please fill in every field before confirming.', empty);
     }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      return reject('Please enter a valid email address.', [fields.email]);
+    }
+    if(date < localToday()){
+      return reject('Please choose a date from today onwards.', [fields.date]);
+    }
+
+    clearErrors();
     msg.textContent = `Thanks, ${name} — we'll hold a table for ${guests} on ${date}.`;
+    msg.classList.remove('error');
     msg.classList.add('ok');
     form.reset();
   });
