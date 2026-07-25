@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember & Oak — Small-batch coffee, Peckham</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --espresso:#1f1610;
+    --espresso-2:#2b2118;
+    --parchment:#f1e6d2;
+    --parchment-2:#e8d9bc;
+    --ochre:#b8863b;
+    --ochre-light:#d4a758;
+    --sage:#6b7859;
+    --cream-text:#f7f0e2;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+
+  body{
+    font-family:'Work Sans', sans-serif;
+    color:var(--espresso-2);
+    background:var(--parchment);
+    line-height:1.5;
+  }
+
+  h1,h2,h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+
+  a{color:inherit;}
+
+  :focus-visible{
+    outline:3px solid var(--ochre);
+    outline-offset:3px;
+  }
+
+  .ring{
+    position:relative;
+  }
+  .ring::before{
+    content:"";
+    position:absolute;
+    border:1.5px solid currentColor;
+    border-radius:50%;
+    opacity:0.35;
+  }
+
+  /* NAV */
+  nav{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:100;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:22px 6vw;
+    background:rgba(31,22,16,0.92);
+    backdrop-filter:blur(6px);
+    color:var(--cream-text);
+  }
+  .logo{
+    font-family:'Fraunces', serif;
+    font-size:1.3rem;
+    font-weight:600;
+    letter-spacing:0.02em;
+  }
+  .logo span{color:var(--ochre-light);}
+  .nav-links{
+    display:flex;
+    gap:2.2rem;
+    list-style:none;
+    font-size:0.95rem;
+    font-weight:500;
+  }
+  .nav-links a{
+    text-decoration:none;
+    position:relative;
+    padding-bottom:3px;
+  }
+  .nav-links a::after{
+    content:"";
+    position:absolute;
+    left:0; bottom:0;
+    width:0%;
+    height:1.5px;
+    background:var(--ochre-light);
+    transition:width 0.25s ease;
+  }
+  .nav-links a:hover::after{width:100%;}
+  .nav-toggle{display:none;background:none;border:none;color:var(--cream-text);font-size:1.6rem;cursor:pointer;}
+
+  @media (max-width:760px){
+    .nav-links{
+      position:fixed;
+      top:64px; right:0;
+      background:var(--espresso);
+      flex-direction:column;
+      width:220px;
+      padding:1.5rem;
+      gap:1.2rem;
+      transform:translateX(100%);
+      transition:transform 0.3s ease;
+    }
+    .nav-links.open{transform:translateX(0);}
+    .nav-toggle{display:block;}
+  }
+
+  /* HERO */
+  .hero{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    background:
+      radial-gradient(circle at 82% 18%, rgba(184,134,59,0.35), transparent 40%),
+      linear-gradient(160deg, var(--espresso) 0%, var(--espresso-2) 100%);
+    color:var(--cream-text);
+    padding:0 6vw;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero-inner{
+    display:grid;
+    grid-template-columns:1.15fr 0.85fr;
+    gap:4vw;
+    align-items:center;
+    width:100%;
+    padding-top:90px;
+  }
+  .eyebrow{
+    color:var(--ochre-light);
+    font-size:0.85rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    font-weight:600;
+    margin-bottom:1.1rem;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem, 5.2vw, 4.4rem);
+    line-height:1.05;
+    margin-bottom:1.4rem;
+  }
+  .hero h1 em{
+    font-style:italic;
+    color:var(--ochre-light);
+  }
+  .hero p{
+    font-size:1.08rem;
+    max-width:44ch;
+    color:#d9cdb8;
+    margin-bottom:2.2rem;
+  }
+  .btn-row{display:flex; gap:1rem; flex-wrap:wrap;}
+  .btn{
+    display:inline-block;
+    padding:0.95rem 1.8rem;
+    border-radius:2px;
+    font-weight:600;
+    font-size:0.95rem;
+    text-decoration:none;
+    cursor:pointer;
+    border:1.5px solid transparent;
+    transition:transform 0.2s ease, background 0.2s ease;
+  }
+  .btn-primary{background:var(--ochre-light); color:var(--espresso);}
+  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-ghost{border-color:#7a6d59; color:var(--cream-text);}
+  .btn-ghost:hover{border-color:var(--ochre-light); color:var(--ochre-light);}
+
+  /* steam animation — the cup mark */
+  .cup-mark{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    max-width:340px;
+    justify-self:end;
+  }
+  .cup-mark svg{width:100%; height:100%;}
+  .steam{
+    transform-origin:center bottom;
+    animation:rise 4s ease-in-out infinite;
+    opacity:0.55;
+  }
+  .steam.s2{animation-delay:0.7s;}
+  .steam.s3{animation-delay:1.4s;}
+  @keyframes rise{
+    0%{transform:translateY(0) scaleY(1); opacity:0;}
+    20%{opacity:0.55;}
+    100%{transform:translateY(-40px) scaleY(1.4); opacity:0;}
+  }
+
+  section{padding:7rem 6vw;}
+  .section-head{max-width:640px; margin-bottom:3rem;}
+  .section-head .eyebrow{color:var(--ochre);}
+  .section-head h2{font-size:clamp(2rem, 3.4vw, 2.8rem); color:var(--espresso);}
+
+  /* signature ring divider */
+  .ring-divider{
+    display:flex;
+    gap:10px;
+    margin:0 0 2.4rem 0;
+    color:var(--ochre);
+  }
+  .ring-divider span{
+    width:14px; height:14px;
+    border:1.5px solid var(--ochre);
+    border-radius:50%;
+  }
+  .ring-divider span:nth-child(2){opacity:0.6;}
+  .ring-divider span:nth-child(3){opacity:0.3;}
+
+  /* MENU */
+  .menu{background:var(--parchment-2);}
+  .menu-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:2.5rem;
+  }
+  .menu-item{position:relative; padding-left:0;}
+  .menu-item .stain{
+    position:absolute;
+    top:-18px; left:-24px;
+    width:90px; height:90px;
+    border:1.5px solid var(--ochre);
+    border-radius:50%;
+    opacity:0.18;
+    z-index:0;
+  }
+  .menu-item h3{font-size:1.3rem; margin-bottom:0.5rem; position:relative;}
+  .menu-item p{color:#5a4d3c; font-size:0.95rem; position:relative;}
+  .price{
+    display:block;
+    margin-top:0.6rem;
+    font-family:'Fraunces', serif;
+    color:var(--ochre);
+    font-weight:600;
+    position:relative;
+  }
+
+  /* ABOUT */
+  .about-grid{
+    display:grid;
+    grid-template-columns:0.9fr 1.1fr;
+    gap:4vw;
+    align-items:center;
+  }
+  .about-visual{
+    aspect-ratio:4/5;
+    background:linear-gradient(150deg, var(--ochre) 0%, var(--espresso) 120%);
+    border-radius:4px;
+    position:relative;
+    overflow:hidden;
+  }
+  .about-visual::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.08) 0, transparent 6%),
+      radial-gradient(circle at 70% 65%, rgba(255,255,255,0.06) 0, transparent 8%),
+      radial-gradient(circle at 45% 85%, rgba(255,255,255,0.05) 0, transparent 5%);
+  }
+  .about h2{margin-bottom:1.2rem;}
+  .about p{color:#5a4d3c; margin-bottom:1.1rem; max-width:52ch;}
+  .stat-row{display:flex; gap:2.5rem; margin-top:2rem;}
+  .stat b{
+    display:block;
+    font-family:'Fraunces', serif;
+    font-size:1.8rem;
+    color:var(--ochre);
+  }
+  .stat span{font-size:0.85rem; color:#6b5d49;}
+
+  /* HOURS + BOOKING */
+  .book{background:var(--espresso); color:var(--cream-text);}
+  .book .section-head h2{color:var(--cream-text);}
+  .book .section-head .eyebrow{color:var(--ochre-light);}
+  .book-grid{
+    display:grid;
+    grid-template-columns:0.8fr 1.2fr;
+    gap:4vw;
+  }
+  .hours dl{display:grid; grid-template-columns:auto 1fr; gap:0.6rem 1.5rem; font-size:0.98rem;}
+  .hours dt{color:#c9bda6;}
+  .hours dd{text-align:right; font-weight:500;}
+  .location{margin-top:2rem; font-size:0.95rem; color:#c9bda6;}
+
+  form{display:grid; gap:1.1rem;}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:1.1rem;}
+  label{display:block; font-size:0.85rem; margin-bottom:0.4rem; color:#c9bda6;}
+  input, select{
+    width:100%;
+    padding:0.85rem 1rem;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.18);
+    border-radius:2px;
+    color:var(--cream-text);
+    font-family:inherit;
+    font-size:0.95rem;
+  }
+  input::placeholder{color:#9d9081;}
+  .form-msg{
+    font-size:0.9rem;
+    margin-top:0.6rem;
+    min-height:1.2em;
+  }
+  .form-msg.ok{color:#9bc07a;}
+
+  footer{
+    background:var(--espresso-2);
+    color:#a99a83;
+    text-align:center;
+    padding:2.4rem 6vw;
+    font-size:0.85rem;
+  }
+  footer .logo{justify-content:center; display:flex; margin-bottom:0.6rem; color:var(--cream-text);}
+
+  @media (max-width:820px){
+    .hero-inner, .about-grid, .book-grid{grid-template-columns:1fr;}
+    .cup-mark{justify-self:center; margin-top:2rem; max-width:220px;}
+    .about-visual{order:-1; aspect-ratio:16/9;}
+    .form-row{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Ember <span>&</span> Oak</div>
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#about">Story</a></li>
+    <li><a href="#book">Visit</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">Peckham, South London</div>
+      <h1>Coffee that keeps<br><em>Peckham's</em> mornings honest.</h1>
+      <p>Small-batch roasted three streets away, poured by people who'll remember how you take it. No queues, no rush — just a good seat and a slow start.</p>
+      <div class="btn-row">
+        <a href="#book" class="btn btn-primary">Reserve a table</a>
+        <a href="#menu" class="btn btn-ghost">See the menu</a>
+      </div>
+    </div>
+    <div class="cup-mark" aria-hidden="true">
+      <svg viewBox="0 0 200 200" fill="none">
+        <ellipse cx="100" cy="160" rx="70" ry="10" fill="#000" opacity="0.15"/>
+        <path d="M50 80 h100 l-8 70 a15 15 0 0 1-15 13 H73 a15 15 0 0 1-15-13 Z" stroke="#d4a758" stroke-width="3"/>
+        <path d="M150 95 q28 -2 26 22 q-2 20 -28 18" stroke="#d4a758" stroke-width="3" fill="none"/>
+        <path class="steam s1" d="M85 78 q-6 -14 4 -24" stroke="#f1e6d2" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path class="steam s2" d="M105 78 q6 -14 -4 -24" stroke="#f1e6d2" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path class="steam s3" d="M95 78 q0 -18 0 -28" stroke="#f1e6d2" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="menu" id="menu">
+  <div class="section-head">
+    <div class="ring-divider"><span></span><span></span><span></span></div>
+    <div class="eyebrow">On the counter</div>
+    <h2>A short menu, done properly.</h2>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-item">
+      <div class="stain" aria-hidden="true"></div>
+      <h3>Filter, house blend</h3>
+      <p>Rotating single origin, brewed to order. Notes change weekly — ask what's pouring.</p>
+      <span class="price">£3.40</span>
+    </div>
+    <div class="menu-item">
+      <div class="stain" aria-hidden="true"></div>
+      <h3>Flat white</h3>
+      <p>Double ristretto, steamed oat or whole milk, no latte art lecture included.</p>
+      <span class="price">£3.80</span>
+    </div>
+    <div class="menu-item">
+      <div class="stain" aria-hidden="true"></div>
+      <h3>Cardamom bun</h3>
+      <p>Baked next door every morning at six. Gone most days by eleven.</p>
+      <span class="price">£3.20</span>
+    </div>
+    <div class="menu-item">
+      <div class="stain" aria-hidden="true"></div>
+      <h3>Cold brew, tonic</h3>
+      <p>18-hour steep, served long over ice with a twist of orange peel.</p>
+      <span class="price">£4.10</span>
+    </div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="about-grid">
+    <div class="about-visual"></div>
+    <div>
+      <div class="eyebrow">Since 2019</div>
+      <h2>Roasted three streets from where you're sitting.</h2>
+      <p>Ember & Oak started as a Saturday stall on Rye Lane. Six years on, we still roast in small batches — enough to stay honest about freshness, not enough to stop caring who's behind the counter.</p>
+      <p>Everything on the menu is chosen by two people, changed by hand, and explained properly if you ask.</p>
+      <div class="stat-row">
+        <div class="stat"><b>6</b><span>years on Rye Lane</span></div>
+        <div class="stat"><b>12kg</b><span>roasted weekly</span></div>
+        <div class="stat"><b>4</b><span>origins on rotation</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="section-head">
+    <div class="ring-divider"><span></span><span></span><span></span></div>
+    <div class="eyebrow">Come by</div>
+    <h2>Reserve a table.</h2>
+  </div>
+  <div class="book-grid">
+    <div class="hours">
+      <dl>
+        <dt>Mon – Fri</dt><dd>7:30 – 17:00</dd>
+        <dt>Saturday</dt><dd>8:30 – 17:00</dd>
+        <dt>Sunday</dt><dd>9:00 – 15:00</dd>
+      </dl>
+      <div class="location">14 Bellenden Road<br>Peckham, London SE15</div>
+    </div>
+    <form id="bookingForm" novalidate>
+      <div class="form-row">
+        <div>
+          <label for="name">Name</label>
+          <input type="text" id="name" placeholder="Your name" required>
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="date">Date</label>
+          <input type="date" id="date" required>
+        </div>
+        <div>
+          <label for="guests">Guests</label>
+          <select id="guests" required>
+            <option value="">Select</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="justify-self:start;">Confirm reservation</button>
+      <p class="form-msg" id="formMsg"></p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">Ember & Oak</div>
+  <p>14 Bellenden Road, Peckham, London SE15 — demo project, built for portfolio purposes.</p>
+</footer>
+
+<script>
+  const navToggle = document.getElementById('navToggle');
+  const navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', () => {
+    const isOpen = navLinks.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', isOpen);
+  });
+  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    navLinks.classList.remove('open');
+    navToggle.setAttribute('aria-expanded', 'false');
+  }));
+
+  const form = document.getElementById('bookingForm');
+  const msg = document.getElementById('formMsg');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const date = document.getElementById('date').value;
+    const guests = document.getElementById('guests').value;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    if(!name || !emailOk || !date || !guests){
+      msg.textContent = 'Please fill in every field with a valid email.';
+      msg.classList.remove('ok');
+      return;
+    }
+    msg.textContent = `Thanks, ${name} — we'll hold a table for ${guests} on ${date}.`;
+    msg.classList.add('ok');
+    form.reset();
+  });
+</script>
+
+</body>
+</html>
