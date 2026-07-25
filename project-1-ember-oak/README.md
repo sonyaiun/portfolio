@@ -102,6 +102,10 @@ npm test
 | `npm run test:report` | Open the HTML report from the last run |
 | `npm run screenshots` | Regenerate the reference screenshots |
 
+> Run one Playwright process at a time. `npm test` clears `test-results/` on
+> start, so launching it while UI mode is open deletes the traces that session
+> is reading and surfaces them as `ENOENT` errors against passing tests.
+
 ## Structure
 
 ```
