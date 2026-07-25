@@ -93,6 +93,11 @@ test.describe('Colour contrast', () => {
     { selector: '.field-hint', label: 'form field hint' },
     { selector: '.location', label: 'address' },
     { selector: 'footer p', label: 'footer text' },
+    /* The reserve bar is translucent and floats over whichever section is
+       behind it. Measured against the worst case: its ground composited over
+       the lightest parchment on the page. */
+    { selector: '.rb-status', label: 'reserve bar status', background: 'rgb(60, 51, 43)' },
+    { selector: '.rb-go', label: 'reserve bar action', background: 'rgb(60, 51, 43)' },
   ];
 
   test('TC-13: body text meets the AA contrast threshold', async ({ page }) => {

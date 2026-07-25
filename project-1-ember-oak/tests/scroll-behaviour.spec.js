@@ -58,8 +58,11 @@ test.describe('Scroll reveal', () => {
       .poll(() => firstItem.evaluate((el) => parseFloat(getComputedStyle(el).opacity)))
       .toBe(1);
 
-    const transform = await firstItem.evaluate((el) => getComputedStyle(el).transform);
-    expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(transform);
+    /* Polled as well: the cards carry a stagger delay, so opacity and
+       transform can settle a frame apart under load. */
+    await expect
+      .poll(() => firstItem.evaluate((el) => getComputedStyle(el).transform))
+      .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   });
 });
 

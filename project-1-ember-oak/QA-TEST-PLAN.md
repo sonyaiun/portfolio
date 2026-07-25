@@ -5,9 +5,9 @@
 | **Product** | Ember & Oak — single-page site for an independent coffee house, Peckham, London |
 | **Build under test** | `index.html` (static single-file build, no server dependencies) |
 | **Prepared by** | Sofiya Iun — Web Developer & QA |
-| **Document version** | 2.1 |
+| **Document version** | 3.0 |
 | **Last executed** | 25 July 2026 |
-| **Result** | 329 passed / 0 failed / 36 skipped by design, across 5 browser configurations |
+| **Result** | 372 passed / 0 failed / 48 skipped by design, across 5 browser configurations |
 
 ---
 
@@ -19,6 +19,7 @@
 - Live trading status derived from the opening hours table
 - Menu category filtering, including its keyboard and ARIA contract
 - Scroll-triggered reveal and section highlighting in the navigation
+- Scroll-driven page chrome: condensing header, reading progress, mobile reserve bar
 - Responsive layout across the breakpoints defined in the stylesheet
 - Keyboard operability and screen-reader-relevant semantics
 - Colour contrast against WCAG 2.1 AA
@@ -434,6 +435,59 @@ Viewports exercised: 320, 375, 559, 640, 759, 768, 820, 1024, 1440 px.
 
 ---
 
+### TC-14 — Mobile reserve bar
+
+| | |
+|---|---|
+| **Priority** | Moderate |
+| **Type** | Automated |
+| **Preconditions** | Viewport below 760px |
+
+**Steps**
+
+1. Load the page and inspect the bar before scrolling.
+2. Scroll past the hero.
+3. Continue to the booking section and measure the bar against the submit button.
+4. Inspect the bar's computed visibility while it is parked.
+5. Repeat at a desktop width.
+
+**Expected result**
+
+- Hidden at the top of the page — the hero already carries the call to action, so a second one would be noise.
+- Appears once the hero is behind the visitor.
+- Stands down before the booking section arrives; it must never cover the form it points at.
+- While parked it is `visibility: hidden`, so it leaves the tab order rather than sitting focusable off-screen — the lesson from DEF-02.
+- Reports the same trading status as the header badge and the Visit section.
+- Not rendered at all above 760px, where the header is always in view.
+
+**Automated coverage** — `page-chrome.spec.js` → TC-14, TC-14a–TC-14e
+
+---
+
+### TC-15 — Header condensation and reading progress
+
+| | |
+|---|---|
+| **Priority** | Minor |
+| **Type** | Automated |
+
+**Steps**
+
+1. Inspect the header at the top of the page, after scrolling, and on return to the top.
+2. Measure the header's height in both states.
+3. Read the progress rule's horizontal scale at the top, at the bottom, and back at the top.
+
+**Expected result**
+
+- The header condenses once the page has moved and expands again at the top, rather than sticking in its scrolled state.
+- The condensed header is measurably shorter.
+- Progress tracks position through the document: effectively zero at the top, above 0.97 at the bottom.
+- The progress rule is `aria-hidden` — it is a decorative echo of the scrollbar, not information.
+
+**Automated coverage** — `page-chrome.spec.js` → TC-15, TC-15a–TC-15c
+
+---
+
 ## 6. Traceability
 
 | Test case | Spec file | Tests |
@@ -446,15 +500,17 @@ Viewports exercised: 320, 375, 559, 640, 759, 768, 820, 1024, 1440 px.
 | TC-06 | `accessibility.spec.js` | TC-06, TC-06a–TC-06h |
 | TC-07 | `accessibility.spec.js`, `scroll-behaviour.spec.js` | TC-07, TC-07a, TC-10b + all projects |
 | TC-08 | `opening-hours.spec.js` | TC-08, TC-08a–TC-08i |
-| TC-09 | `menu-filter.spec.js` | TC-09, TC-09a–TC-09i |
+| TC-09 | `menu-filter.spec.js`, `page-chrome.spec.js` | TC-09, TC-09a–TC-09j |
 | TC-10 | `scroll-behaviour.spec.js` | TC-10, TC-10a–TC-10e |
 | TC-11 | `booking-form.spec.js` | TC-11, TC-11a–TC-11e |
 | TC-12 | `booking-form.spec.js` | TC-12, TC-12b |
 | TC-13 | `contrast.spec.js` | TC-13, TC-13a |
+| TC-14 | `page-chrome.spec.js` | TC-14, TC-14a–TC-14e |
+| TC-15 | `page-chrome.spec.js` | TC-15, TC-15a–TC-15c |
 
-**Run totals:** 73 tests × 5 configurations = 365 defined, 329 executed and passed, 36 skipped by design.
+**Run totals:** 84 tests × 5 configurations = 420 defined, 372 executed and passed, 48 skipped by design.
 
-The skips are the viewport sweep and the section-spy cases on the two mobile device projects. Those projects exist to exercise real device metrics, and resizing their viewport from inside a test would defeat that purpose; the section-spy cases need navigation links that live inside the closed mobile panel. Both run on the three desktop engines instead.
+The skips are the viewport sweep, the section-spy cases and the reserve-bar cases on the two mobile device projects. Those projects exist to exercise real device metrics, and resizing their viewport from inside a test would defeat that purpose; the section-spy cases need navigation links that live inside the closed mobile panel. Both run on the three desktop engines instead.
 
 ---
 
@@ -491,6 +547,12 @@ Sixteen tests failed on the first run. Every failure was triaged as either a def
 |---|---|---|---|
 | **DEF-14** | Moderate | The caption on the story panel rendered at 2.32:1 — dark brown on a near-black surface. `.about p` (one class, one type) outranks `.table-caption` (one class), so the section's body-copy colour won and the caption was never the colour it was written to be. Caught by TC-13 on its first run against the new panel; a reviewer had already looked at the same screenshot and put the dimness down to the small type size. | Fixed |
 
+### Fourth execution — after the interaction-design pass
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| **DEF-15** | Minor | The menu filter's sliding indicator was measured from the tabs on first paint and never re-measured, so it sat 12px narrower than the tab it belonged to until something forced a resize. The cause is the web font arriving after first paint and changing the tab widths underneath it. `document.fonts.ready` is not a fix on its own — it can resolve before a stylesheet-imported face has been requested at all. Replaced with a `ResizeObserver` on the tabs, which catches the font swap, browser zoom and viewport changes alike. | Fixed |
+
 ### Fixes applied
 
 All fixes were confined to markup, semantics, validation logic and the contrast of existing colours. The design language — palette family, typography, illustration, ring-motif dividers — is unchanged.
@@ -517,7 +579,11 @@ Recorded because they shape how the results should be read, and because each cos
 
 7. **A specific selector is not always a winning one.** DEF-14 was a class selector losing to a class-plus-type selector written earlier in the file. Worth remembering when a colour "does not apply": check specificity before checking the value.
 
-8. **Two intermittent failures observed across eight full runs**, one in TC-04 and one in TC-12b, both on WebKit-based projects. Each passed in isolation, in a project-scoped run, and in the following full run; no shared state or ordering dependency was found. The working conclusion is CPU contention with five projects running in parallel on a laptop. Retries are deliberately left off outside CI — turning them on locally would hide exactly this kind of signal instead of recording it.
+8. **Anything measured from rendered text must be re-measured.** DEF-15 came from taking a measurement once, at a moment when the type had not finished loading. Layout that depends on text metrics needs an observer, not a one-off read at startup.
+
+9. **`scroll-behavior: smooth` makes scroll assertions race an animation.** Tests that scroll and then assert must use `window.scrollTo({ behavior: 'instant' })`, or they measure a position the page is still travelling towards.
+
+10. **Two intermittent failures observed across eight full runs**, one in TC-04 and one in TC-12b, both on WebKit-based projects. Each passed in isolation, in a project-scoped run, and in the following full run; no shared state or ordering dependency was found. The working conclusion is CPU contention with five projects running in parallel on a laptop. Retries are deliberately left off outside CI — turning them on locally would hide exactly this kind of signal instead of recording it.
 
 ---
 

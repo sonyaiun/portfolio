@@ -51,6 +51,17 @@ independent business; Work Sans for body copy, chosen for legibility at small si
 **The status badge** — the one detail that makes the site feel alive rather than printed.
 It is also the hardest thing here to test, which is the point: see TC-08.
 
+**Interaction** — the craft here is borrowed from Apple, the palette is not. A café in
+Peckham styled in neutral greys and a neo-grotesque would read as a phone shop. What
+transfers is the discipline: a header that condenses to frosted glass once the page moves,
+an entrance where nothing arrives at the same moment as anything else, a cup that drifts
+slower than the copy beside it, a single rule that travels between the menu tabs instead of
+four rules blinking on and off, and buttons that give under the finger before they navigate.
+
+**The reserve bar** — on a phone, the booking form is the bottom of a long page. A frosted
+bar carries the one action the visitor came for within thumb reach, then stands down before
+the booking section arrives, so it never covers the form it points at.
+
 ---
 
 ## QA
@@ -61,10 +72,10 @@ This is the part that distinguishes the project from a page that merely looks fi
 
 | | |
 |---|---|
-| **Test cases** | 13, covering booking, trading hours, menu filtering, motion, responsive layout, keyboard access, contrast and cross-browser parity |
-| **Automated tests** | 73 per configuration, on Chromium, Firefox, WebKit, Mobile Chrome and Mobile Safari |
-| **Executed** | 329 passed, 0 failed, 36 skipped by design |
-| **Defects found** | 14 — all fixed and covered by regression tests |
+| **Test cases** | 15, covering booking, trading hours, menu filtering, motion, responsive layout, keyboard access, contrast and cross-browser parity |
+| **Automated tests** | 84 per configuration, on Chromium, Firefox, WebKit, Mobile Chrome and Mobile Safari |
+| **Executed** | 372 passed, 0 failed, 48 skipped by design |
+| **Defects found** | 15 — all fixed and covered by regression tests |
 
 ### What the testing caught
 
@@ -136,6 +147,7 @@ project-1-ember-oak/
 │   ├── opening-hours.spec.js     TC-08 — clock-controlled trading status
 │   ├── menu-filter.spec.js       TC-09 — filtering and the tablist contract
 │   ├── scroll-behaviour.spec.js  TC-10 — reveal and section spy
+│   ├── page-chrome.spec.js       TC-14, TC-15 — header, progress, reserve bar
 │   ├── responsive.spec.js        TC-05
 │   ├── accessibility.spec.js     TC-06, TC-07
 │   └── contrast.spec.js          TC-13

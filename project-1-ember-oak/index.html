@@ -43,13 +43,29 @@
     line-height:1.5;
   }
 
+  /* Display type is tracked in rather than out — the larger the setting, the
+     tighter it wants to be. balance stops a heading orphaning its last word. */
   h1,h2,h3{
     font-family:'Fraunces', serif;
     font-weight:600;
-    letter-spacing:-0.01em;
+    letter-spacing:-0.028em;
+    text-wrap:balance;
   }
+  p{text-wrap:pretty;}
 
   a{color:inherit;}
+
+  ::selection{background:var(--ochre-light); color:var(--espresso);}
+
+  html{scrollbar-color:#b3a084 var(--parchment); scrollbar-width:thin;}
+  ::-webkit-scrollbar{width:11px;}
+  ::-webkit-scrollbar-track{background:var(--parchment);}
+  ::-webkit-scrollbar-thumb{
+    background:#b3a084;
+    border:3px solid var(--parchment);
+    border-radius:99px;
+  }
+  ::-webkit-scrollbar-thumb:hover{background:#8a7355;}
 
   /* A single mid-tone outline cannot clear 3:1 against both the parchment
      and the espresso sections, so the indicator flips with the surface. */
@@ -100,9 +116,35 @@
     justify-content:space-between;
     align-items:center;
     padding:22px 6vw;
-    background:rgba(31,22,16,0.92);
-    backdrop-filter:blur(6px);
+    /* Thinner ground plus heavy blur and saturation: the header reads as
+       frosted glass over the page rather than as a painted bar on top of it. */
+    background:rgba(31,22,16,0.6);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
     color:var(--cream-text);
+    border-bottom:1px solid transparent;
+    transition:padding 0.45s cubic-bezier(0.32,0.72,0,1),
+               background 0.45s ease,
+               border-color 0.45s ease;
+  }
+  /* Once the page has moved, the bar tightens and a hairline appears — the
+     header stops being part of the hero and becomes chrome. */
+  nav.is-scrolled{
+    padding:13px 6vw;
+    background:rgba(31,22,16,0.88);
+    border-bottom-color:rgba(247,240,226,0.11);
+  }
+
+  /* Reading progress, hairline thin. */
+  .scroll-progress{
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:2px;
+    z-index:101;
+    background:var(--ochre-light);
+    transform:scaleX(0);
+    transform-origin:0 50%;
+    pointer-events:none;
   }
   .nav-brand{display:flex; align-items:center; gap:1.1rem;}
   .logo{
@@ -262,12 +304,57 @@
     text-decoration:none;
     cursor:pointer;
     border:1.5px solid transparent;
-    transition:transform 0.2s ease, background 0.2s ease;
+    transition:transform 0.45s cubic-bezier(0.16,1,0.3,1),
+               box-shadow 0.45s cubic-bezier(0.16,1,0.3,1),
+               background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
   }
   .btn-primary{background:var(--ochre-light); color:var(--espresso);}
-  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-primary:hover{
+    transform:translateY(-2px);
+    box-shadow:0 12px 28px -14px rgba(212,167,88,0.7);
+  }
   .btn-ghost{border-color:#7a6d59; color:var(--cream-text);}
   .btn-ghost:hover{border-color:var(--ochre-light); color:var(--ochre-light);}
+  /* Buttons give under the finger and spring back — the press is acknowledged
+     before the navigation happens. */
+  .btn:active{
+    transform:translateY(0) scale(0.98);
+    transition-duration:0.1s;
+  }
+
+  /* HERO ENTRANCE — nothing arrives at the same time as anything else. */
+  .hero-inner > div:first-child > *{
+    opacity:0;
+    transform:translateY(26px);
+    animation:hero-rise 1s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  .hero-inner > div:first-child > *:nth-child(1){animation-delay:0.15s;}
+  .hero-inner > div:first-child > *:nth-child(2){animation-delay:0.27s;}
+  .hero-inner > div:first-child > *:nth-child(3){animation-delay:0.39s;}
+  .hero-inner > div:first-child > *:nth-child(4){animation-delay:0.51s;}
+  @keyframes hero-rise{to{opacity:1; transform:none;}}
+  @keyframes fade-up-in{to{opacity:1;}}
+
+  .scroll-cue{
+    position:absolute;
+    left:50%; bottom:2.4rem;
+    transform:translateX(-50%);
+    width:1px; height:56px;
+    background:rgba(247,240,226,0.16);
+    overflow:hidden;
+    opacity:0;
+    animation:fade-up-in 0.9s ease 1.15s forwards;
+  }
+  .scroll-cue span{
+    position:absolute;
+    inset:0;
+    background:var(--ochre-light);
+    animation:cue-run 2.6s cubic-bezier(0.65,0,0.35,1) infinite;
+  }
+  @keyframes cue-run{
+    0%{transform:translateY(-100%);}
+    60%,100%{transform:translateY(100%);}
+  }
 
   /* steam animation — the cup mark */
   .cup-mark{
@@ -276,6 +363,11 @@
     aspect-ratio:1/1;
     max-width:340px;
     justify-self:end;
+    /* Opacity is the entrance; transform is left free for the scroll
+       parallax the script applies, so the two never fight. */
+    opacity:0;
+    animation:fade-up-in 1.3s ease 0.4s forwards;
+    will-change:transform;
   }
   .cup-mark svg{width:100%; height:100%;}
   .steam{
@@ -301,10 +393,17 @@
      everything on load. */
   [data-reveal]{
     opacity:0;
-    transform:translateY(18px);
-    transition:opacity 0.7s ease, transform 0.7s cubic-bezier(0.22,0.61,0.36,1);
+    /* A shade of scale alongside the rise reads as settling into place
+       rather than sliding in — the difference between weight and no weight. */
+    transform:translateY(28px) scale(0.985);
+    transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),
+               transform 0.9s cubic-bezier(0.16,1,0.3,1);
   }
   [data-reveal].revealed{opacity:1; transform:none;}
+  /* Cards in a row arrive left to right rather than all at once. */
+  .menu-grid [data-reveal]:nth-child(4n+2){transition-delay:0.07s;}
+  .menu-grid [data-reveal]:nth-child(4n+3){transition-delay:0.14s;}
+  .menu-grid [data-reveal]:nth-child(4n+4){transition-delay:0.21s;}
   @media (prefers-reduced-motion: reduce){
     [data-reveal]{opacity:1; transform:none;}
   }
@@ -327,11 +426,14 @@
   /* MENU */
   .menu{background:var(--parchment-2);}
   .menu-filter{
+    position:relative;
+    margin-bottom:3rem;
+    border-bottom:1px solid rgba(31,22,16,0.14);
+  }
+  .menu-filter-tabs{
     display:flex;
     flex-wrap:wrap;
     gap:0.4rem 2rem;
-    margin-bottom:3rem;
-    border-bottom:1px solid rgba(31,22,16,0.14);
   }
   .menu-filter button{
     background:none;
@@ -344,18 +446,21 @@
     padding:0.6rem 0.2rem;
     min-height:44px;
     position:relative;
+    transition:color 0.3s ease;
   }
-  .menu-filter button::after{
-    content:"";
-    position:absolute;
-    left:0; bottom:-1px;
-    width:0%;
-    height:2px;
-    background:var(--ochre-deep);
-    transition:width 0.25s ease;
-  }
+  .menu-filter button:hover{color:var(--espresso);}
   .menu-filter button[aria-selected="true"]{color:var(--espresso); font-weight:600;}
-  .menu-filter button[aria-selected="true"]::after{width:100%;}
+  /* One rule travels between the tabs instead of four rules appearing and
+     disappearing — the selection has continuity, so the eye can follow it. */
+  .filter-indicator{
+    position:absolute;
+    top:0; left:0;
+    width:0; height:2px;
+    background:var(--ochre-deep);
+    pointer-events:none;
+    transition:transform 0.55s cubic-bezier(0.32,0.72,0,1),
+               width 0.55s cubic-bezier(0.32,0.72,0,1);
+  }
 
   .menu-grid{
     display:grid;
@@ -594,6 +699,60 @@
     border-color:var(--espresso-2);
   }
 
+  /* MOBILE RESERVE BAR — the booking form is the bottom of a long page on a
+     phone. This keeps the one action the visitor came for within thumb reach,
+     and stands down as soon as they reach the form itself. */
+  .reserve-bar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    z-index:90;
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    padding:0.95rem 6vw;
+    padding-bottom:calc(0.95rem + env(safe-area-inset-bottom, 0px));
+    /* Dense enough that the small print clears AA even where the bar floats
+       over the parchment sections — the blur is what sells the glass, not
+       the transparency. */
+    background:rgba(31,22,16,0.86);
+    backdrop-filter:saturate(180%) blur(18px);
+    -webkit-backdrop-filter:saturate(180%) blur(18px);
+    border-top:1px solid rgba(247,240,226,0.11);
+    color:var(--cream-text);
+    text-decoration:none;
+    font-size:0.92rem;
+    font-weight:600;
+    transform:translateY(115%);
+    /* Same lesson as the mobile menu (DEF-02): a bar parked off-screen must
+       leave the tab order, or keyboard users land on something invisible. */
+    visibility:hidden;
+    transition:transform 0.55s cubic-bezier(0.32,0.72,0,1),
+               visibility 0s linear 0.55s;
+  }
+  .reserve-bar.is-visible{
+    transform:none;
+    visibility:visible;
+    transition:transform 0.55s cubic-bezier(0.32,0.72,0,1), visibility 0s;
+  }
+  .reserve-bar .rb-status{
+    font-size:0.72rem;
+    font-weight:500;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:#c9bda6;
+  }
+  .reserve-bar[data-state="open"] .rb-status{color:var(--sage-light);}
+  .reserve-bar .rb-go{
+    display:inline-flex;
+    align-items:center;
+    gap:0.5rem;
+    color:var(--ochre-light);
+  }
+  @media (max-width:760px){
+    .reserve-bar{display:flex;}
+  }
+
   footer{
     background:var(--espresso-2);
     color:#a99a83;
@@ -618,8 +777,9 @@
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-<nav>
+<nav id="siteNav">
   <div class="nav-brand">
     <div class="logo">Ember <span>&</span> Oak</div>
     <span class="status-badge" id="statusBadge" data-state="closed">Closed</span>
@@ -656,6 +816,7 @@
       </svg>
     </div>
   </div>
+  <div class="scroll-cue" aria-hidden="true"><span></span></div>
 </section>
 
 <section class="menu" id="menu">
@@ -665,11 +826,14 @@
     <h2>A short menu, done properly.</h2>
   </div>
 
-  <div class="menu-filter" role="tablist" aria-label="Filter the menu by category">
-    <button role="tab" id="filter-all" data-filter="all" aria-selected="true" aria-controls="menuGrid" tabindex="0">Everything</button>
-    <button role="tab" id="filter-coffee" data-filter="coffee" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Coffee</button>
-    <button role="tab" id="filter-food" data-filter="food" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Food</button>
-    <button role="tab" id="filter-cold" data-filter="cold" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Cold</button>
+  <div class="menu-filter">
+    <div class="menu-filter-tabs" role="tablist" aria-label="Filter the menu by category">
+      <button role="tab" id="filter-all" data-filter="all" aria-selected="true" aria-controls="menuGrid" tabindex="0">Everything</button>
+      <button role="tab" id="filter-coffee" data-filter="coffee" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Coffee</button>
+      <button role="tab" id="filter-food" data-filter="food" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Food</button>
+      <button role="tab" id="filter-cold" data-filter="cold" aria-selected="false" aria-controls="menuGrid" tabindex="-1">Cold</button>
+    </div>
+    <span class="filter-indicator" id="filterIndicator" aria-hidden="true"></span>
   </div>
 
   <p class="visually-hidden" id="menuCount" role="status" aria-live="polite"></p>
@@ -900,6 +1064,11 @@
   <p>14 Bellenden Road, Peckham, London SE15 — demo project, built for portfolio purposes.</p>
 </footer>
 
+<a class="reserve-bar" id="reserveBar" href="#book" data-state="closed">
+  <span class="rb-status" id="reserveBarStatus">Closed</span>
+  <span class="rb-go">Reserve a table <span aria-hidden="true">→</span></span>
+</a>
+
 <script>
 (() => {
   'use strict';
@@ -956,6 +1125,8 @@
   const statusRow = document.getElementById('hoursStatus');
   const statusLabel = document.getElementById('hoursStatusLabel');
   const statusDetail = document.getElementById('hoursStatusDetail');
+  const reserveBar = document.getElementById('reserveBar');
+  const reserveBarStatus = document.getElementById('reserveBarStatus');
 
   function renderStatus() {
     const status = openingStatus();
@@ -967,6 +1138,8 @@
     statusRow.dataset.state = state;
     statusLabel.textContent = label;
     statusDetail.textContent = status.detail;
+    reserveBar.dataset.state = state;
+    reserveBarStatus.textContent = label;
 
     // Mark whichever row of the hours list covers today.
     const today = String(new Date().getDay());
@@ -1001,6 +1174,16 @@
   const menuGrid = document.getElementById('menuGrid');
   const menuItems = Array.from(menuGrid.querySelectorAll('.menu-item'));
   const menuCount = document.getElementById('menuCount');
+  const indicator = document.getElementById('filterIndicator');
+
+  /* The indicator is placed from the tab's own box rather than animated per
+     button, so it travels across the group. offsetTop is included because the
+     tabs wrap onto a second line on narrow screens. */
+  function moveIndicator(tab) {
+    indicator.style.width = `${tab.offsetWidth}px`;
+    indicator.style.transform =
+      `translate(${tab.offsetLeft}px, ${tab.offsetTop + tab.offsetHeight - 2}px)`;
+  }
 
   function applyFilter(tab) {
     const filter = tab.dataset.filter;
@@ -1012,6 +1195,7 @@
       t.tabIndex = selected ? 0 : -1;
     });
     menuGrid.setAttribute('aria-labelledby', tab.id);
+    moveIndicator(tab);
 
     let shown = 0;
     menuItems.forEach((item) => {
@@ -1043,6 +1227,20 @@
   });
 
   applyFilter(tabs[0]);
+
+  const selectedTab = () =>
+    tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
+
+  /* The indicator is measured from the tabs, so it has to be re-measured
+     whenever they change size. A web font landing after first paint is the
+     common case — `document.fonts.ready` is not enough on its own, because it
+     can resolve before a stylesheet-imported face has even been requested.
+     Watching the tabs themselves catches the swap, plus zoom and resize. */
+  if ('ResizeObserver' in window) {
+    const watcher = new ResizeObserver(() => moveIndicator(selectedTab()));
+    tabs.forEach((tab) => watcher.observe(tab));
+  }
+  window.addEventListener('resize', () => moveIndicator(selectedTab()));
 
   /* ------------------- Scroll reveal and section spy ------------------- */
 
@@ -1083,6 +1281,53 @@
 
     spyLinks.forEach((_link, section) => spy.observe(section));
   }
+
+  /* --------------------- Scroll-driven page chrome --------------------- */
+
+  const siteNav = document.getElementById('siteNav');
+  const progress = document.getElementById('scrollProgress');
+  const cup = document.querySelector('.cup-mark');
+  const heroSection = document.querySelector('.hero');
+  const bookSection = document.getElementById('book');
+
+  let scrollQueued = false;
+
+  function onScrollFrame() {
+    scrollQueued = false;
+    const y = window.scrollY;
+    const viewport = window.innerHeight;
+
+    // The header condenses as soon as the page has moved at all.
+    siteNav.classList.toggle('is-scrolled', y > 12);
+
+    const scrollable = document.documentElement.scrollHeight - viewport;
+    progress.style.transform = `scaleX(${scrollable > 0 ? Math.min(1, y / scrollable) : 0})`;
+
+    if (!prefersReducedMotion) {
+      /* The cup drifts slower than the copy beside it and eases back slightly
+         as the hero leaves — depth, without the page feeling loose. */
+      const heroProgress = Math.min(1, y / Math.max(1, heroSection.offsetHeight));
+      cup.style.transform =
+        `translate3d(0, ${(heroProgress * 70).toFixed(2)}px, 0) scale(${(1 - heroProgress * 0.07).toFixed(4)})`;
+    }
+
+    /* The reserve bar appears once the hero is behind you and stands down
+       before the booking section arrives — it must never cover the form it
+       is pointing at. */
+    const pastHero = y > heroSection.offsetHeight * 0.6;
+    const bookInReach = bookSection.getBoundingClientRect().top < viewport * 0.9;
+    reserveBar.classList.toggle('is-visible', pastHero && !bookInReach);
+  }
+
+  function queueScrollFrame() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(onScrollFrame);
+  }
+
+  window.addEventListener('scroll', queueScrollFrame, { passive: true });
+  window.addEventListener('resize', queueScrollFrame);
+  onScrollFrame();
 
   /* ------------------------------ Booking ------------------------------ */
 
