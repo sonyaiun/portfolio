@@ -47,6 +47,7 @@
 |---|---|
 | Host | macOS 26.5 (Apple Silicon) |
 | Automation | Playwright 1.49, Node.js 24 LTS |
+| Concurrency | 3 workers, 10s assertion budget — see Observation 10 |
 | Execution | Page loaded from disk over `file://` — no build step or dev server |
 | Test data | Generated at runtime relative to the current date, so the suite does not expire |
 | Time control | `page.clock` installs a fixed clock for every time-dependent case |
@@ -583,7 +584,11 @@ Recorded because they shape how the results should be read, and because each cos
 
 9. **`scroll-behavior: smooth` makes scroll assertions race an animation.** Tests that scroll and then assert must use `window.scrollTo({ behavior: 'instant' })`, or they measure a position the page is still travelling towards.
 
-10. **Two intermittent failures observed across eight full runs**, one in TC-04 and one in TC-12b, both on WebKit-based projects. Each passed in isolation, in a project-scoped run, and in the following full run; no shared state or ordering dependency was found. The working conclusion is CPU contention with five projects running in parallel on a laptop. Retries are deliberately left off outside CI — turning them on locally would hide exactly this kind of signal instead of recording it.
+10. **Intermittent failures traced to the runner, not the site.** Across a dozen full runs, roughly one test in four hundred would fail — TC-03, TC-04, TC-11e and TC-12b took turns, on different engines. Each passed in isolation, in a project-scoped run, and usually in the very next full run, and no shared state or ordering dependency existed between them.
+
+    The investigation ruled out the obvious suspects one at a time: not a date-arithmetic bug (the failures continued when the calendar was checked and the future dates were valid), not state leaking between tests (Playwright builds a fresh context per test), not one engine's behaviour (the victims spanned Gecko, WebKit and Blink). The common factor was the load: five browser projects at Playwright's default of half the cores, on a machine with 8GB of memory, starves the renderers, and the longest tests hit the assertion timeout first.
+
+    Fixed by addressing the cause rather than the symptom: the assertion budget was raised from 5s to 10s and concurrency capped at three workers. Two consecutive clean full runs followed, with no increase in wall-clock time. Retries stay off outside CI on purpose — they would have made this disappear from the report while leaving it in the product.
 
 ---
 

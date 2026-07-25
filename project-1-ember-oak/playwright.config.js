@@ -17,8 +17,19 @@ module.exports = defineConfig({
   // Fail the build on CI if a test.only was committed by accident.
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  /* Deliberately below the default of half the cores. Five browser projects
+     at four workers oversubscribes an 8GB laptop, and a starved renderer
+     produced occasional failures in tests that pass every time on their own.
+     Capping concurrency fixes the cause; retries would only hide it. */
+  workers: process.env.CI ? 1 : 3,
   fullyParallel: true,
+
+  /* The default 5s assumes the machine is not busy. Running five browser
+     projects at once on a laptop makes that assumption false, and a starved
+     renderer produced false failures in tests that pass every time on their
+     own. A longer budget removes the false negatives without hiding real
+     ones: a genuinely broken assertion still fails, it just takes longer. */
+  expect: { timeout: 10000 },
 
   reporter: [
     ['html', { open: 'never' }],

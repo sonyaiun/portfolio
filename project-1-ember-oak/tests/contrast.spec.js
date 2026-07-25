@@ -93,6 +93,7 @@ test.describe('Colour contrast', () => {
     { selector: '.field-hint', label: 'form field hint' },
     { selector: '.location', label: 'address' },
     { selector: 'footer p', label: 'footer text' },
+    { selector: '.footer-credit', label: 'footer credit and disclosure' },
     /* The reserve bar is translucent and floats over whichever section is
        behind it. Measured against the worst case: its ground composited over
        the lightest parchment on the page. */

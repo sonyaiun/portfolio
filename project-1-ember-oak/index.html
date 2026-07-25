@@ -761,6 +761,9 @@
     font-size:0.85rem;
   }
   footer .logo{justify-content:center; display:flex; margin-bottom:0.6rem; color:var(--cream-text);}
+  /* Kept at the footer's own colour rather than dimmed further: the note is
+     the honest disclosure and the byline at once, so it has to stay legible. */
+  .footer-credit{margin-top:0.5rem;}
 
   @media (max-width:820px){
     .hero-inner, .about-grid, .book-grid{grid-template-columns:1fr;}
@@ -1060,8 +1063,9 @@
 </main>
 
 <footer>
-  <div class="logo">Ember & Oak</div>
-  <p>14 Bellenden Road, Peckham, London SE15 — demo project, built for portfolio purposes.</p>
+  <div class="logo">Ember &amp; Oak</div>
+  <p>14 Bellenden Road, Peckham, London SE15</p>
+  <p class="footer-credit">A fictional coffee house. Site, illustration and QA suite by Sofiya Iun.</p>
 </footer>
 
 <a class="reserve-bar" id="reserveBar" href="#book" data-state="closed">
