@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sofiya Iun — Full-Stack Web Development & QA</title>
+<meta name="description" content="Freelance web developer and QA specialist. Small-to-mid web products, built end to end and tested properly before handover.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ground:#0e0e0d;
+    --raised:#161615;
+    --ink:#f2efe9;
+    --ink-dim:#9a968d;
+    /* The obvious choice for "faint" here was #6a675f, which measures 3.4:1
+       against the ground — under AA for the mono labels and the row indices
+       that use it. Lifted until it clears 4.9:1 and still reads as recessive. */
+    --ink-faint:#85817a;
+    --accent:#d9a441;
+    --line:rgba(242,239,233,0.1);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  body{
+    background:var(--ground);
+    color:var(--ink);
+    font-family:'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{background:var(--accent); color:var(--ground);}
+
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:4px;}
+
+  .skip{position:absolute; left:-9999px; top:0; background:var(--accent); color:var(--ground); padding:0.8rem 1.2rem; font-weight:600; text-decoration:none; z-index:10;}
+  .skip:focus{left:0;}
+
+  .mono{
+    font-family:'IBM Plex Mono', ui-monospace, monospace;
+    font-size:0.72rem;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+
+  .wrap{
+    max-width:1040px;
+    margin:0 auto;
+    padding:clamp(3rem, 9vh, 7rem) clamp(1.5rem, 6vw, 4rem) 4rem;
+  }
+
+  /* MASTHEAD */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:1rem;
+    padding-bottom:clamp(3rem, 8vh, 5rem);
+    flex-wrap:wrap;
+  }
+
+  h1{
+    font-size:clamp(2.4rem, 6.4vw, 4.6rem);
+    font-weight:700;
+    letter-spacing:-0.035em;
+    line-height:1;
+    margin:clamp(2rem, 6vh, 3.5rem) 0 1.6rem;
+    text-wrap:balance;
+  }
+  h1 em{font-style:normal; color:var(--accent);}
+
+  .lede{
+    font-size:clamp(1.02rem, 1.5vw, 1.18rem);
+    color:var(--ink-dim);
+    max-width:58ch;
+    text-wrap:pretty;
+  }
+  .lede strong{color:var(--ink); font-weight:500;}
+
+  /* LEDGER OF WORK */
+  .ledger{
+    margin-top:clamp(3.5rem, 10vh, 6rem);
+    border-top:1px solid var(--line);
+  }
+  .ledger h2{
+    font-size:0.72rem;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    padding:1.4rem 0;
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns:3.2rem 1fr auto;
+    gap:1.5rem;
+    align-items:start;
+    padding:2rem 0;
+    border-top:1px solid var(--line);
+    text-decoration:none;
+    transition:background 0.35s cubic-bezier(0.16,1,0.3,1);
+    margin:0 calc(-1 * clamp(0.75rem, 2vw, 1.5rem));
+    padding-left:clamp(0.75rem, 2vw, 1.5rem);
+    padding-right:clamp(0.75rem, 2vw, 1.5rem);
+  }
+  a.row:hover{background:var(--raised);}
+  a.row:hover .row-title{color:var(--accent);}
+  a.row:hover .arrow{transform:translateX(5px);}
+
+  .row-index{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.8rem;
+    color:var(--ink-faint);
+    padding-top:0.35rem;
+  }
+  /* The row's middle cell is a span so the whole row can be an anchor —
+     which means its parts need to be told to behave as blocks. */
+  .row > span{display:block;}
+  .row-title{
+    display:block;
+    font-size:clamp(1.2rem, 2.2vw, 1.5rem);
+    font-weight:600;
+    letter-spacing:-0.02em;
+    margin-bottom:0.4rem;
+    transition:color 0.3s ease;
+  }
+  .row-desc{display:block; color:var(--ink-dim); font-size:0.95rem; max-width:52ch;}
+
+  .tags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.45rem;
+    margin-top:0.9rem;
+  }
+  .tags span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.06em;
+    color:var(--ink-dim);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:0.2rem 0.5rem;
+  }
+
+  .row-meta{
+    display:flex;
+    align-items:center;
+    gap:0.7rem;
+    padding-top:0.4rem;
+    white-space:nowrap;
+  }
+  .status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .status.live{color:var(--accent);}
+  .arrow{
+    color:var(--accent);
+    font-size:1.1rem;
+    transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* NUMBERS */
+  .figures{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:2rem 2.5rem;
+    margin-top:clamp(3.5rem, 9vh, 5.5rem);
+    padding-top:2.5rem;
+    border-top:1px solid var(--line);
+  }
+  .figures b{
+    display:block;
+    font-size:clamp(1.7rem, 3.4vw, 2.3rem);
+    font-weight:700;
+    letter-spacing:-0.035em;
+    line-height:1.1;
+    margin-bottom:0.35rem;
+  }
+  .figures p{color:var(--ink-dim); font-size:0.88rem;}
+
+  footer{
+    margin-top:clamp(3.5rem, 9vh, 5.5rem);
+    padding-top:2rem;
+    border-top:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    gap:1.5rem;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  footer a{
+    color:var(--ink-dim);
+    text-decoration:none;
+    font-size:0.9rem;
+    border-bottom:1px solid transparent;
+    transition:color 0.3s ease, border-color 0.3s ease;
+  }
+  footer a:hover{color:var(--ink); border-bottom-color:var(--accent);}
+
+  @media (max-width:600px){
+    .row{grid-template-columns:2.4rem 1fr; }
+    .row-meta{grid-column:2; padding-top:0.9rem;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#work">Skip to work</a>
+
+<div class="wrap">
+
+  <header>
+    <span class="mono">Sofiya Iun — Portfolio</span>
+    <span class="mono">Freelance since 2022</span>
+  </header>
+
+  <h1>Web products built end to end,<br><em>and tested before handover.</em></h1>
+
+  <p class="lede">
+    Most sites are shipped and called done. I ship a site, write a test plan against it,
+    automate the critical paths, and hand over a report saying exactly what was verified
+    and on which browsers. <strong>Full-stack development and QA are the same job here,
+    not two people.</strong>
+  </p>
+
+  <main class="ledger" id="work">
+    <h2>Selected work</h2>
+
+    <a class="row" href="./project-1-ember-oak/">
+      <span class="row-index">01</span>
+      <span>
+        <span class="row-title">Ember &amp; Oak</span>
+        <span class="row-desc">
+          A landing page for an independent coffee house, with a live trading status,
+          a filterable menu and date-aware table booking — then a 15-case test plan,
+          84 automated tests per browser, and a log of 15 defects found and fixed.
+        </span>
+        <span class="tags">
+          <span>HTML/CSS/JS</span><span>Playwright</span><span>WCAG AA</span><span>Cross-browser</span>
+        </span>
+      </span>
+      <span class="row-meta">
+        <span class="status live">Live</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </span>
+    </a>
+
+    <div class="row">
+      <span class="row-index">02</span>
+      <span>
+        <span class="row-title">Bug-fix case study</span>
+        <span class="row-desc">
+          A broken page taken apart and repaired: reproduction steps, root-cause analysis,
+          the fix, and regression tests that stop it coming back.
+        </span>
+        <span class="tags"><span>Debugging</span><span>Root cause</span><span>Regression</span></span>
+      </span>
+      <span class="row-meta"><span class="status">In development</span></span>
+    </div>
+
+    <div class="row">
+      <span class="row-index">03</span>
+      <span>
+        <span class="row-title">Habit tracker — full-stack</span>
+        <span class="row-desc">
+          A small complete product: Node.js REST API, JavaScript front end, and a Postman
+          collection covering the happy path, validation errors and malformed payloads.
+        </span>
+        <span class="tags"><span>Node.js</span><span>Express</span><span>REST</span><span>Postman</span></span>
+      </span>
+      <span class="row-meta"><span class="status">In development</span></span>
+    </div>
+  </main>
+
+  <section class="figures">
+    <div><b>15</b><p>documented test cases</p></div>
+    <div><b>84</b><p>automated tests per browser</p></div>
+    <div><b>5</b><p>browser and device configurations</p></div>
+    <div><b>15</b><p>defects found, logged and fixed</p></div>
+  </section>
+
+  <footer>
+    <span class="mono">Built without frameworks</span>
+    <span>
+      <a href="https://github.com/sonyaiun/portfolio">Source on GitHub →</a>
+    </span>
+  </footer>
+
+</div>
+
+</body>
+</html>
