@@ -18,9 +18,9 @@ Hand-written HTML/CSS/JS: no frameworks, no page builders, no template.
 
 | | |
 |---|---|
-| **Build** | Responsive single-page site, custom illustration, table booking form with client-side validation |
-| **Accessibility** | Keyboard-navigable, visible focus states, respects `prefers-reduced-motion` |
-| **QA** | 7-case test plan + automated Playwright suite across 5 browser/device configurations |
+| **Build** | Responsive single-page site, custom illustration, live trading status, filterable menu, table booking with date-aware time slots |
+| **Accessibility** | Keyboard-navigable, ARIA tablist, live regions, WCAG AA contrast, respects `prefers-reduced-motion` |
+| **QA** | 13-case test plan + 329 automated Playwright assertions across 5 browser/device configurations, including clock-controlled time testing |
 
 → [Case study](./project-1-ember-oak/README.md) · [QA test plan](./project-1-ember-oak/QA-TEST-PLAN.md)
 

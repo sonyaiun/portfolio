@@ -39,13 +39,18 @@ test.describe('Keyboard accessibility', () => {
   });
 
   test('TC-06a: the whole booking form is reachable in document order', async ({ page }) => {
+    // The time field is disabled — and so unreachable — until a date exists,
+    // which is the intended behaviour rather than a gap in the tab order.
+    await page.locator('#date').fill(futureDate(7));
+    await expect(page.locator('#time')).toBeEnabled();
+
     await page.locator('#name').focus();
 
     // A date input is not one tab stop: Chromium splits it into day, month and
     // year segments, and engines disagree on how many presses it takes to leave.
     // So walk forward and assert the controls are *encountered in order*,
     // rather than assuming one Tab per control.
-    const expected = ['name', 'email', 'date', 'guests'];
+    const expected = ['name', 'email', 'date', 'time', 'guests'];
     const seen = [];
 
     for (let i = 0; i < 20 && seen.length < expected.length; i++) {
@@ -82,12 +87,25 @@ test.describe('Keyboard accessibility', () => {
 
     // Date and select widgets differ across engines, so set those directly
     // and drive the submission itself from the keyboard.
-    await fillBookingForm(page, { date, guests: VALID_BOOKING.guests });
+    await fillBookingForm(page, {
+      date,
+      time: VALID_BOOKING.time,
+      guests: VALID_BOOKING.guests,
+    });
 
     await page.getByRole('button', { name: 'Confirm reservation' }).focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.locator('#formMsg')).toHaveClass(/ok/);
+    await expect(page.locator('#confirmation')).toBeVisible();
+  });
+
+  test('TC-06h: focus moves to the confirmation once a table is held', async ({ page }) => {
+    await fillBookingForm(page, { ...VALID_BOOKING, date: futureDate(7) });
+    await page.getByRole('button', { name: 'Confirm reservation' }).click();
+
+    // The form the guest was standing in has gone; leaving focus on a
+    // detached control would strand a screen reader mid-page.
+    await expect(page.locator('#confirmation')).toBeFocused();
   });
 
   test('TC-06c: focus is visible on interactive elements', async ({ page }) => {
@@ -130,6 +148,7 @@ test.describe('Keyboard accessibility', () => {
       name: 'Name',
       email: 'Email',
       date: 'Date',
+      time: 'Time',
       guests: 'Guests',
     })) {
       await expect(page.getByLabel(label)).toHaveAttribute('id', id);

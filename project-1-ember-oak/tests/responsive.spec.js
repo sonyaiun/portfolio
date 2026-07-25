@@ -86,6 +86,7 @@ test.describe('Responsive layout', () => {
       { selector: '#navToggle', label: 'menu toggle' },
       { selector: 'button[type="submit"]', label: 'submit button' },
       { selector: '.btn-primary', label: 'primary call to action' },
+      { selector: '.menu-filter [role="tab"]', label: 'menu filter tab' },
     ];
 
     for (const { selector, label } of controls) {
@@ -94,6 +95,19 @@ test.describe('Responsive layout', () => {
       expect(box.width, `${label} width`).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
       expect(box.height, `${label} height`).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }
+  });
+
+  test('TC-05f: the status badge is dropped when the header runs out of room', async ({ page }) => {
+    await page.goto(PAGE_URL);
+
+    await page.setViewportSize({ width: 640, height: 900 });
+    await expect(page.locator('#statusBadge')).toBeVisible();
+
+    // Below 560px the badge would crowd the logo; the Visit section still
+    // spells the same status out in full, so nothing is actually lost.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.locator('#statusBadge')).toBeHidden();
+    await expect(page.locator('#hoursStatusLabel')).not.toBeEmpty();
   });
 
   test('TC-05e: booking form stacks to a single column on mobile', async ({ page }) => {

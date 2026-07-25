@@ -5,9 +5,9 @@
 | **Product** | Ember & Oak — single-page site for an independent coffee house, Peckham, London |
 | **Build under test** | `index.html` (static single-file build, no server dependencies) |
 | **Prepared by** | Sofiya Iun — Web Developer & QA |
-| **Document version** | 1.1 |
+| **Document version** | 2.0 |
 | **Last executed** | 25 July 2026 |
-| **Result** | 139 passed / 0 failed across 5 browser configurations |
+| **Result** | 329 passed / 0 failed / 36 skipped by design, across 5 browser configurations |
 
 ---
 
@@ -15,9 +15,13 @@
 
 ### In scope
 
-- Table booking form: validation rules, error handling, success path, form reset
+- Table booking form: validation rules, time slots, error handling, confirmation, reset
+- Live trading status derived from the opening hours table
+- Menu category filtering, including its keyboard and ARIA contract
+- Scroll-triggered reveal and section highlighting in the navigation
 - Responsive layout across the breakpoints defined in the stylesheet
 - Keyboard operability and screen-reader-relevant semantics
+- Colour contrast against WCAG 2.1 AA
 - Cross-browser behavioural parity (Chromium, Firefox, WebKit)
 - Reduced-motion preference handling
 
@@ -26,12 +30,13 @@
 - Back-end processing — the form is client-side only in this build; no reservation is persisted
 - Load, security and SEO testing
 - Legacy browsers (Internet Explorer, pre-2021 Safari)
-- Visual pixel-comparison regression — assertions target structure and behaviour, not rendering snapshots
+- Visual pixel-comparison regression — assertions target structure, behaviour and computed style, not rendering snapshots
 
 ### Assumptions and risks
 
-- The booking form has no server endpoint, so "success" means the confirmation state is reached correctly, not that a table was booked. When a back end is added, TC-01 must be extended to assert the network request.
-- Web fonts load from Google Fonts. Under `file://` execution the fallback stack renders instead; this does not affect any assertion in this plan, all of which are layout- and behaviour-based.
+- The booking form has no server endpoint, so "success" means the confirmation state is reached correctly, not that a table was booked. When a back end is added, TC-01 must be extended to assert the network request and TC-12 to assert the reference is issued server-side rather than generated in the browser.
+- Opening hours are held in one table in the script and drive three separate features. A change there moves the status badge, the highlighted row and the bookable slots at once — TC-08 and TC-11 exist to catch a change that only lands in some of them.
+- Web fonts load from Google Fonts. Under `file://` execution the fallback stack renders instead; this does not affect any assertion in this plan.
 
 ---
 
@@ -43,6 +48,7 @@
 | Automation | Playwright 1.49, Node.js 24 LTS |
 | Execution | Page loaded from disk over `file://` — no build step or dev server |
 | Test data | Generated at runtime relative to the current date, so the suite does not expire |
+| Time control | `page.clock` installs a fixed clock for every time-dependent case |
 
 ### Browser and device matrix
 
@@ -60,10 +66,19 @@ Taken from the stylesheet rather than a generic device list, and exercised on bo
 
 | Breakpoint | Behaviour |
 |---|---|
+| **560px** | The trading-status badge is dropped from the header |
 | **760px** | Navigation collapses into a toggle-driven panel |
 | **820px** | Hero, about and booking grids collapse to a single column |
 
-Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
+Viewports exercised: 320, 375, 559, 640, 759, 768, 820, 1024, 1440 px.
+
+### Opening hours under test
+
+| Day | Hours | Bookable slots | Last seating |
+|---|---|---|---|
+| Mon – Fri | 07:30 – 17:00 | 18 | 16:00 |
+| Saturday | 08:30 – 17:00 | 16 | 16:00 |
+| Sunday | 09:00 – 15:00 | 11 | 14:00 |
 
 ---
 
@@ -93,7 +108,7 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 | **Priority** | Critical |
 | **Type** | Automated |
 | **Preconditions** | Page loaded, booking form visible, all fields empty |
-| **Test data** | Name `Mira Okonkwo`, email `mira.okonkwo@example.com`, date = today + 7 days, guests `2` |
+| **Test data** | Name `Mira Okonkwo`, email `mira.okonkwo@example.com`, date = today + 7 days, time `12:00`, guests `2` |
 
 **Steps**
 
@@ -102,9 +117,8 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 
 **Expected result**
 
-- Confirmation message appears, naming the guest, party size and date.
-- Message is styled as a success state (`.ok`).
-- All four fields are cleared, so the next visitor does not inherit the previous booking.
+- The form is replaced by a confirmation card — not left on screen beneath a success message, where the guest could submit a second time.
+- The card repeats the name, email, formatted date with time, and party size.
 
 **Automated coverage** — `booking-form.spec.js` → TC-01, TC-01b
 
@@ -126,7 +140,7 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 
 **Expected result**
 
-- Submission is blocked; no confirmation appears.
+- Submission is blocked; no confirmation card appears.
 - Message reads *"Please fill in every field before confirming."*
 - Every incomplete field carries `aria-invalid="true"`.
 - Focus moves to the first incomplete field.
@@ -142,19 +156,17 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 |---|---|
 | **Priority** | Major |
 | **Type** | Automated |
-| **Preconditions** | All fields complete except for a malformed email |
 | **Test data** | `mira.okonkwo.example.com`, `mira@`, `@example.com`, `mira@example`, `mira @example.com` |
 
 **Steps**
 
-1. Complete the form using a malformed address.
-2. Activate **Confirm reservation**.
-3. Replace the address with a valid one and submit again.
+1. Complete the form using a malformed address and submit.
+2. Replace the address with a valid one and submit again.
 
 **Expected result**
 
-- Step 2: message reads *"Please enter a valid email address."*; the email field is marked `aria-invalid="true"` and receives focus.
-- Step 3: submission succeeds and the invalid state is lifted (`aria-invalid="false"`) — the error does not stick after correction.
+- Step 1: message reads *"Please enter a valid email address."*; the email field is marked `aria-invalid="true"` and receives focus.
+- Step 2: the booking succeeds — the error does not stick after correction.
 
 **Automated coverage** — `booking-form.spec.js` → TC-03, TC-03b
 
@@ -166,7 +178,6 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 |---|---|
 | **Priority** | Major |
 | **Type** | Automated |
-| **Preconditions** | All fields complete |
 | **Test data** | Yesterday (invalid), today (valid boundary) |
 
 **Steps**
@@ -191,25 +202,25 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 |---|---|
 | **Priority** | Critical |
 | **Type** | Automated |
-| **Preconditions** | Page loaded at each viewport in the breakpoint list |
 
 **Steps**
 
-1. Load the page at 320, 375, 759, 768, 820, 1024 and 1440 px.
+1. Load the page at each viewport in the breakpoint list.
 2. At each width, compare document scroll width against client width.
 3. Below 760px, open the navigation panel, follow a link, confirm it closes.
-4. Measure the rendered size of the menu toggle, submit button and primary call to action.
+4. Measure the rendered size of the menu toggle, filter tabs, submit button and primary call to action.
 5. Confirm the booking form's paired fields stack rather than sit side by side.
+6. Check the status badge either side of 560px.
 
 **Expected result**
 
 - No horizontal scrolling at any width.
 - Above 760px: navigation links visible, toggle hidden. Below: the reverse, with the panel closed on load and `aria-expanded="false"`.
-- Panel opens on activation, closes after a link is chosen, and `aria-expanded` tracks its state.
 - Booking and about grids report a single column below 820px, two above.
 - Interactive controls measure at least 24×24 CSS pixels (WCAG 2.2 SC 2.5.8, AA).
+- The badge is present at 640px and dropped at 375px, with the same status still spelled out in the Visit section.
 
-**Automated coverage** — `responsive.spec.js` → TC-05, TC-05a–TC-05e
+**Automated coverage** — `responsive.spec.js` → TC-05, TC-05a–TC-05f
 
 ---
 
@@ -219,7 +230,7 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 |---|---|
 | **Priority** | Major |
 | **Type** | Automated |
-| **Preconditions** | Page loaded; mouse not used at any point |
+| **Preconditions** | Mouse not used at any point |
 
 **Steps**
 
@@ -229,18 +240,19 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 4. Inspect the focus indicator on a focused field.
 5. Below 760px, inspect the closed navigation panel.
 6. Inspect the status message element and the labelling of every control.
+7. Submit a booking and observe where focus lands.
 
 **Expected result**
 
 - A skip link precedes all other controls, is parked off-screen, and moves into view when focused.
-- Form controls receive focus in document order; the submit button follows the last field.
+- Form controls receive focus in document order; the submit button follows the last field. The time field is unreachable until a date exists, which is intended.
 - A reservation can be completed end to end without a pointing device.
-- Focused elements carry a visible outline (3px, ochre, via `:focus-visible`).
-- The closed navigation panel is not focusable — no tabbing into an invisible menu.
-- The status message is a live region (`role="status"`, `aria-live="polite"`).
-- Every control has an associated `<label>`; the page exposes `main`, `navigation` and `contentinfo` landmarks and exactly one `h1`.
+- Focused elements carry a visible outline that meets 3:1 against whichever surface it sits on.
+- The closed navigation panel is not focusable.
+- The status message is a live region; every control has an associated `<label>`; the page exposes `main`, `navigation` and `contentinfo` landmarks and exactly one `h1`.
+- After submission focus moves to the confirmation card, rather than being stranded on a control that no longer exists.
 
-**Automated coverage** — `accessibility.spec.js` → TC-06, TC-06a–TC-06g
+**Automated coverage** — `accessibility.spec.js` → TC-06, TC-06a–TC-06h
 
 ---
 
@@ -250,21 +262,175 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 |---|---|
 | **Priority** | Major |
 | **Type** | Automated |
-| **Preconditions** | Suite executed on all five configurations in the matrix |
 
 **Steps**
 
-1. Run the complete suite on Chromium, Firefox, WebKit, Mobile Chrome and Mobile Safari.
+1. Run the complete suite on all five configurations.
 2. Load the page with `prefers-reduced-motion: reduce` and inspect the steam animation and scroll behaviour.
 3. Repeat with `prefers-reduced-motion: no-preference`.
 
 **Expected result**
 
 - Identical behavioural results on all five configurations.
-- Under reduced motion: animation duration collapses to near zero and smooth scrolling reverts to `auto`.
-- With motion allowed: the steam animation runs at its full 4-second cycle — the preference is honoured, not applied unconditionally.
+- Under reduced motion: animation duration collapses to near zero, smooth scrolling reverts to `auto`, and scroll-revealed content is shown immediately rather than waiting for a scroll.
+- With motion allowed: the steam animation runs at its full 4-second cycle.
 
-**Automated coverage** — `accessibility.spec.js` → TC-07, TC-07a, plus the full suite executing on every project in `playwright.config.js`
+**Automated coverage** — `accessibility.spec.js` → TC-07, TC-07a; `scroll-behaviour.spec.js` → TC-10b; plus the full suite executing on every project
+
+---
+
+### TC-08 — Live trading status
+
+| | |
+|---|---|
+| **Priority** | Major |
+| **Type** | Automated |
+| **Preconditions** | A fixed clock installed before navigation via `page.clock` |
+| **Test data** | Monday 06:00 / 07:30 / 10:00 / 16:55 / 17:00 / 18:00; Saturday 08:00; Sunday 14:00 / 16:00 |
+
+**Steps**
+
+1. Load the page as if it were each moment above.
+2. Read the header badge and the status line in the Visit section.
+3. In one case, advance the clock ten minutes past closing without reloading.
+
+**Expected result**
+
+- Trading hours report *Open now* with the closing time; outside them, *Closed* with the next opening.
+- Opening time is inclusive (07:30 is open), closing time is exclusive (17:00 is closed) — a guest cannot be told to arrive as the door locks.
+- Sunday's shorter hours are honoured, and a Sunday evening points at Monday's 07:30 rather than Sunday's 09:00.
+- The row of the hours list covering today is highlighted, and only that row.
+- The status flips on its own while the page is left open.
+
+**Automated coverage** — `opening-hours.spec.js` → TC-08, TC-08a–TC-08i
+
+---
+
+### TC-09 — Menu filtering
+
+| | |
+|---|---|
+| **Priority** | Moderate |
+| **Type** | Automated |
+| **Preconditions** | Menu holds 10 items: 4 coffee, 3 food, 3 cold |
+
+**Steps**
+
+1. Inspect the default state.
+2. Select each category in turn and count the visible items.
+3. Inspect `aria-selected`, the panel's `aria-labelledby` and the live count.
+4. Drive the filter with the arrow keys, Home and End.
+5. Inspect the tab indexes across the group.
+
+**Expected result**
+
+- All ten items show by default with *Everything* selected.
+- Each category shows only its own items; nothing leaks between categories.
+- Hidden items leave the accessibility tree, not merely the layout — otherwise a screen reader still announces a menu of ten.
+- Selection state and the panel's label follow the active tab; the count is announced politely.
+- Arrow keys move selection and focus, wrapping at both ends; Home and End jump to the first and last tab.
+- The group is a single tab stop (roving tabindex), not four.
+
+**Automated coverage** — `menu-filter.spec.js` → TC-09, TC-09a–TC-09i
+
+---
+
+### TC-10 — Scroll reveal and section spy
+
+| | |
+|---|---|
+| **Priority** | Moderate |
+| **Type** | Automated |
+
+**Steps**
+
+1. Load the page and inspect content below the fold before scrolling.
+2. Scroll it into view.
+3. Scroll past it and back to the top.
+4. Reload with reduced motion active.
+5. Scroll to each section and read the navigation.
+
+**Expected result**
+
+- Below-fold content starts unrevealed and gains its revealed state when scrolled to, ending fully opaque and untransformed.
+- Revealed content stays revealed — re-hiding on the way back up is disorienting.
+- Under reduced motion everything is revealed on load; content never depends on an animation to become readable.
+- The navigation link for the section being read carries `aria-current="true"`, and exactly one link does at a time.
+
+**Automated coverage** — `scroll-behaviour.spec.js` → TC-10, TC-10a–TC-10e
+
+---
+
+### TC-11 — Booking time slots
+
+| | |
+|---|---|
+| **Priority** | Major |
+| **Type** | Automated |
+| **Preconditions** | Dates computed relative to today so the case never expires |
+
+**Steps**
+
+1. Inspect the time field before a date is chosen.
+2. Choose a weekday, a Saturday and a Sunday in turn, reading the slot list each time.
+3. Choose 16:00 midweek, then switch the date to a Sunday.
+4. Inject a slot the chosen day does not offer and submit.
+
+**Expected result**
+
+- The time field is disabled until a date exists, and reads *Pick a date first*.
+- Slot lists match the hours table: 18 midweek from 07:30, 16 on Saturday from 08:30, 11 on Sunday from 09:00, each ending an hour before closing.
+- Nothing at or after closing time is ever offered.
+- A time that the newly chosen day cannot honour is dropped rather than silently carried over.
+- A time outside the day's hours is rejected on submit with *"That time is outside our hours for the date you picked."*
+
+**Automated coverage** — `booking-form.spec.js` → TC-11, TC-11a–TC-11e
+
+---
+
+### TC-12 — Confirmation and reset
+
+| | |
+|---|---|
+| **Priority** | Major |
+| **Type** | Automated |
+
+**Steps**
+
+1. Complete a valid booking.
+2. Inspect the reference issued.
+3. Activate **Book another table** and inspect the form.
+
+**Expected result**
+
+- The reference matches `EO-XXXXX` and excludes characters that are confused when read aloud (0/O, 1/I) — staff read these over the counter.
+- Returning to the form clears every field and returns the time select to its disabled state, so the next guest starts clean.
+
+**Automated coverage** — `booking-form.spec.js` → TC-12, TC-12b
+
+---
+
+### TC-13 — Colour contrast
+
+| | |
+|---|---|
+| **Priority** | Moderate |
+| **Type** | Automated |
+| **Preconditions** | Both the default page and the confirmation state |
+
+**Steps**
+
+1. For each key text element, compute the ratio between its colour and the surface behind it.
+2. Apply the threshold for the element's size and weight: 4.5:1 for body text, 3:1 for large text (WCAG 2.1 SC 1.4.3, AA).
+3. Repeat for the confirmation card, whose lighter background inverts the palette.
+
+**Expected result**
+
+- Every measured element clears its threshold.
+
+**Note on gradients** — `getComputedStyle` reports `backgroundColor` as transparent for a gradient surface, so a naive probe walks past the hero and measures the body's parchment, reporting 1.27:1 for text that is in fact cream on near-black. Elements over gradients are therefore measured against an explicit colour: the lightest point of that gradient, which is the worst case for the text.
+
+**Automated coverage** — `contrast.spec.js` → TC-13, TC-13a
 
 ---
 
@@ -276,37 +442,54 @@ Viewports exercised: 320, 375, 759, 768, 820, 1024, 1440 px.
 | TC-02 | `booking-form.spec.js` | TC-02, TC-02b, TC-02c |
 | TC-03 | `booking-form.spec.js` | TC-03, TC-03b |
 | TC-04 | `booking-form.spec.js` | TC-04, TC-04b, TC-04c |
-| TC-05 | `responsive.spec.js` | TC-05 (×7 viewports), TC-05a–TC-05e |
-| TC-06 | `accessibility.spec.js` | TC-06, TC-06a–TC-06g |
-| TC-07 | `accessibility.spec.js` | TC-07, TC-07a + all projects |
+| TC-05 | `responsive.spec.js` | TC-05 (×9 viewports), TC-05a–TC-05f |
+| TC-06 | `accessibility.spec.js` | TC-06, TC-06a–TC-06h |
+| TC-07 | `accessibility.spec.js`, `scroll-behaviour.spec.js` | TC-07, TC-07a, TC-10b + all projects |
+| TC-08 | `opening-hours.spec.js` | TC-08, TC-08a–TC-08i |
+| TC-09 | `menu-filter.spec.js` | TC-09, TC-09a–TC-09i |
+| TC-10 | `scroll-behaviour.spec.js` | TC-10, TC-10a–TC-10e |
+| TC-11 | `booking-form.spec.js` | TC-11, TC-11a–TC-11e |
+| TC-12 | `booking-form.spec.js` | TC-12, TC-12b |
+| TC-13 | `contrast.spec.js` | TC-13, TC-13a |
 
-**Run totals:** 33 tests × 5 configurations = 139 executed, 26 skipped by design.
+**Run totals:** 73 tests × 5 configurations = 365 defined, 329 executed and passed, 36 skipped by design.
 
-The 26 skips are the viewport-sweep tests on the two mobile device projects: those projects exist to exercise real device metrics, and resizing their viewport from inside a test would defeat that purpose. The sweep runs on the three desktop engines instead.
+The skips are the viewport sweep and the section-spy cases on the two mobile device projects. Those projects exist to exercise real device metrics, and resizing their viewport from inside a test would defeat that purpose; the section-spy cases need navigation links that live inside the closed mobile panel. Both run on the three desktop engines instead.
 
 ---
 
 ## 7. Defect log
 
-Defects found during the first execution against the delivered build. All were reproducible on every configuration unless noted.
+### First execution — against the build as delivered
+
+Sixteen tests failed on the first run. Every failure was triaged as either a defect in the page or a wrong assumption in the test; both kinds occurred, and the distinction is recorded rather than quietly resolved.
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | **DEF-01** | Major | Bookings for past dates were accepted. Submitting yesterday's date produced a confirmation. No `min` attribute on the date field and no date check in JavaScript. | Fixed |
 | **DEF-02** | Major | The closed mobile navigation panel was moved off-screen with `transform: translateX(100%)` but remained focusable. Keyboard users tabbed into a menu they could not see. | Fixed |
 | **DEF-03** | Moderate | The status message was not a live region. Screen-reader users received no announcement of either the error or the booking confirmation. WCAG 2.1 SC 4.1.3. | Fixed |
-| **DEF-04** | Moderate | A single generic error — *"Please fill in every field with a valid email"* — was shown for every failure mode, so the user was not told which field was wrong. No `aria-invalid`, and focus stayed on the submit button. WCAG 2.1 SC 3.3.1. | Fixed |
+| **DEF-04** | Moderate | A single generic error was shown for every failure mode, so the user was not told which field was wrong. No `aria-invalid`, and focus stayed on the submit button. WCAG 2.1 SC 3.3.1. | Fixed |
 | **DEF-05** | Moderate | No skip link. Keyboard users had to traverse the whole navigation on every visit to reach content. | Fixed |
 | **DEF-06** | Minor | The mobile menu toggle rendered at 22.5×22.5 px, below the 24×24 px floor in WCAG 2.2 SC 2.5.8 (AA). | Fixed |
-| **DEF-07** | Minor | The mobile navigation panel was offset by a hard-coded `top: 64px` while the header rendered taller, so the panel overlapped the header. Anchoring it to the header itself removes the dependency on a magic number. | Fixed |
-| **DEF-08** | Minor | No `<main>` landmark; sections sat directly in `<body>`, leaving assistive technology without a primary content region. | Fixed |
-| **DEF-09** | Minor | Form inputs had `id` but no `name` attribute. Harmless while submission is handled in JavaScript, but the form would silently post nothing the day it is wired to a back end. | Fixed |
+| **DEF-07** | Minor | The mobile navigation panel was offset by a hard-coded `top: 64px` while the header rendered taller, so the panel overlapped the header. | Fixed |
+| **DEF-08** | Minor | No `<main>` landmark; sections sat directly in `<body>`. | Fixed |
+| **DEF-09** | Minor | Form inputs had `id` but no `name` attribute — the form would silently post nothing the day it is wired to a back end. | Fixed |
+
+### Second execution — after the feature build
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| **DEF-10** | Major | The `hidden` attribute had no effect on the booking form: the browser's `[hidden] { display: none }` loses to any author display rule, and `form { display: grid }` was enough to leave the submitted form on screen beside its own confirmation. Guarded with an explicit `[hidden] { display: none !important }`. | Fixed |
+| **DEF-11** | Moderate | Ochre text on the parchment sections measured 2.32:1 against a 4.5:1 requirement — section eyebrows, menu prices, statistic figures and the booking reference were all affected. A deeper tone was introduced for ochre *text* on light surfaces, clearing 4.7:1; the mid tone stays for decoration, where contrast rules do not apply. WCAG 2.1 SC 1.4.3. | Fixed |
+| **DEF-12** | Moderate | The **Book another table** button inherited the cream text colour it uses on dark sections and rendered near-invisible on the parchment confirmation card. Found by looking at the page, not by the suite: every behavioural test passed, because the button was present, labelled, focusable and clickable. TC-13 was written afterwards to close the gap. | Fixed |
+| **DEF-13** | Minor | The focus indicator was a mid-ochre outline that cleared 3:1 on the dark sections but not on the parchment ones. No single mid tone can satisfy both, so the outline now flips with the surface it appears on. WCAG 2.1 SC 1.4.11. | Fixed |
 
 ### Fixes applied
 
-All fixes were confined to markup, semantics and validation logic. The visual design — palette, typography, illustration and ring-motif dividers — is unchanged, with two deliberate exceptions: the menu toggle now occupies a larger touch target, and invalid fields take an amber border to accompany the error text.
+All fixes were confined to markup, semantics, validation logic and the contrast of existing colours. The design language — palette family, typography, illustration, ring-motif dividers — is unchanged.
 
-Re-execution after the fixes: **139 passed, 0 failed** across all five configurations.
+Re-execution after the fixes: **329 passed, 0 failed** across all five configurations.
 
 ---
 
@@ -318,7 +501,13 @@ Recorded because they shape how the results should be read, and because each cos
 
 2. **`<input type="date">` is not a single tab stop in Chromium**, which splits it into day, month and year segments. A test assuming one Tab press per control passes on Firefox and fails on Chromium. The tab-order test now walks forward and asserts that controls are *encountered in order*, rather than counting keystrokes.
 
-3. **Date handling must use local components, not `toISOString()`**, which converts to UTC and reports the wrong day either side of midnight depending on the visitor's offset. This applies to both the page and the test helpers; getting it wrong produces a suite that fails for a few hours each night. Both were written accordingly.
+3. **Date handling must use local components, not `toISOString()`**, which converts to UTC and reports the wrong day either side of midnight depending on the visitor's offset. This applies to both the page and the test helpers; getting it wrong produces a suite that fails for a few hours each night.
+
+4. **A transition makes a computed style a moving target.** The reveal test read `opacity` immediately after the class landed and caught the element mid-fade at 0.17. Reading once is a race; the assertion now polls until the transition settles.
+
+5. **Automated tests do not see the page.** DEF-12 passed every behavioural check while being invisible on screen. Contrast checking (TC-13) closes part of that gap, but not all of it — layout, hierarchy and legibility still need eyes on the build, and this plan assumes both.
+
+6. **Two Playwright processes fight over one output directory.** Running `npm test` while UI mode is open clears `test-results/` and makes the open session report `ENOENT` against tests that actually passed. Run one at a time.
 
 ---
 
