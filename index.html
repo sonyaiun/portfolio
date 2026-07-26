@@ -319,6 +319,104 @@
   }
   .figures p{color:var(--ink-dim); font-size:0.88rem;}
 
+  /* CONTACT --------------------------------------------------------------- */
+  .contact{
+    margin-top:clamp(4rem, 11vh, 7rem);
+    padding-top:2.5rem;
+    border-top:1px solid var(--line);
+  }
+  .contact h2{
+    font-size:clamp(2rem, 5vw, 3.4rem);
+    font-weight:800;
+    letter-spacing:-0.04em;
+    line-height:1;
+    margin:1.2rem 0 1.1rem;
+  }
+  .contact h2 em{font-style:normal; color:var(--amber);}
+  .contact-lede{
+    color:var(--ink-dim);
+    max-width:50ch;
+    margin-bottom:2.4rem;
+    text-wrap:pretty;
+  }
+
+  .contact-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  .contact-link{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:0.4rem;
+    padding:1.5rem 1.4rem;
+    background:var(--ground);
+    text-decoration:none;
+    isolation:isolate;
+    transition:background 0.4s ease;
+  }
+  .contact-link::before{
+    content:"";
+    position:absolute; inset:0;
+    background:color-mix(in srgb, var(--tone) 10%, transparent);
+    opacity:0;
+    transition:opacity 0.4s ease;
+    z-index:-1;
+  }
+  .contact-link:hover::before, .contact-link:focus-visible::before{opacity:1;}
+  .contact-link .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--tone);
+  }
+  .contact-link .value{
+    font-size:1.02rem;
+    font-weight:600;
+    letter-spacing:-0.015em;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:0.8rem;
+  }
+  .contact-link .value::after{
+    content:"→";
+    color:var(--tone);
+    opacity:0;
+    transform:translateX(-6px);
+    transition:opacity 0.4s ease, transform 0.45s cubic-bezier(0.16,1,0.3,1);
+  }
+  .contact-link:hover .value::after,
+  .contact-link:focus-visible .value::after{opacity:1; transform:none;}
+  .contact-link .note{font-size:0.85rem; color:var(--ink-faint);}
+
+  .availability{
+    display:flex;
+    align-items:center;
+    gap:0.6rem;
+    flex-wrap:wrap;
+    margin-top:1.8rem;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.74rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .availability .pip{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--teal);
+    box-shadow:0 0 0 0 rgba(47,216,168,0.5);
+    animation:pip 2.4s ease-out infinite;
+    flex:none;
+  }
+  .availability strong{color:var(--teal); font-weight:500;}
+  .availability .sep{color:var(--line);}
+
   footer{
     margin-top:clamp(3.5rem, 9vh, 5.5rem);
     padding-top:2rem;
@@ -443,9 +541,45 @@
     <div style="--tone:var(--amber);"><b data-count-to="15">15</b><p>defects found, logged and fixed</p></div>
   </section>
 
+  <section class="contact" id="contact">
+    <span class="mono">Get in touch</span>
+    <h2>Tell me what <em>you're shipping.</em></h2>
+    <p class="contact-lede">
+      Small-to-mid web builds, a QA suite for a site that already exists, or both.
+      Send the brief and I'll tell you what I would test and what it would cost.
+    </p>
+
+    <div class="contact-grid">
+      <!-- The address is split in the markup and assembled by the script:
+           readable to a person with JavaScript off, unparseable to the
+           harvesters that scrape mailto: links off public pages. -->
+      <a class="contact-link" id="mailLink" href="#" style="--tone:var(--amber);"
+         data-user="redacted" data-domain="example.com">
+        <span class="label">Email</span>
+        <span class="value"><span id="mailText">[removed]</span></span>
+        <span class="note">Fastest route for a brief or a quote</span>
+      </a>
+
+      <a class="contact-link" href="https://github.com/sonyaiun" style="--tone:var(--teal);">
+        <span class="label">GitHub</span>
+        <span class="value">github.com/sonyaiun</span>
+        <span class="note">Source for everything on this page</span>
+      </a>
+    </div>
+
+    <p class="availability">
+      <span class="pip" aria-hidden="true"></span>
+      <strong>Available for work</strong>
+      <span class="sep" aria-hidden="true">/</span>
+      <span id="localTime">UTC+1</span>
+      <span class="sep" aria-hidden="true">/</span>
+      <span>Replies within a day</span>
+    </p>
+  </section>
+
   <footer>
     <span class="mono">Built without frameworks</span>
-    <span><a href="https://github.com/sonyaiun/portfolio">Source on GitHub →</a></span>
+    <span class="mono">© <span id="year">2026</span> Sofiya Iun</span>
   </footer>
 
 </div>
@@ -515,6 +649,49 @@
     };
     requestAnimationFrame(step);
   };
+
+  /* ------------------------------- Contact -------------------------------
+     The address is assembled here rather than written into the markup, so
+     the page never contains a mailto: for a harvester to lift. Without
+     JavaScript the visitor still sees a readable "name [at] domain" form. */
+  const mailLink = document.getElementById('mailLink');
+  if (mailLink) {
+    const address = `${mailLink.dataset.user}@${mailLink.dataset.domain}`;
+    mailLink.href = `mailto:${address}`;
+    document.getElementById('mailText').textContent = address;
+  }
+
+  /* Local time is computed for a fixed zone rather than hard-coded: the
+     offset is +1 in summer and 0 in winter, so a written-in "UTC+1" would
+     be wrong for half the year. Shown to whoever is reading, wherever they
+     are, so they can judge the overlap with their own day. */
+  const timeEl = document.getElementById('localTime');
+  const ZONE = 'Europe/Lisbon';
+
+  const renderTime = () => {
+    try {
+      const now = new Date();
+      const clock = new Intl.DateTimeFormat('en-GB', {
+        timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(now);
+
+      const offset = new Intl.DateTimeFormat('en-GB', {
+        timeZone: ZONE, timeZoneName: 'shortOffset',
+      }).formatToParts(now).find((part) => part.type === 'timeZoneName').value;
+
+      timeEl.textContent = `${clock} my time · ${offset.replace('GMT', 'UTC')}`;
+    } catch (e) {
+      // Leave the markup's fallback in place on anything that cannot do this.
+    }
+  };
+
+  if (timeEl) {
+    renderTime();
+    setInterval(renderTime, 30000);
+  }
+
+  const yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
   if (canObserve && !reduced) {
     const counterWatcher = new IntersectionObserver((entries) => {
