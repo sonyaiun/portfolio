@@ -550,16 +550,6 @@
     </p>
 
     <div class="contact-grid">
-      <!-- The address is split in the markup and assembled by the script:
-           readable to a person with JavaScript off, unparseable to the
-           harvesters that scrape mailto: links off public pages. -->
-      <a class="contact-link" id="mailLink" href="#" style="--tone:var(--amber);"
-         data-user="redacted" data-domain="example.com">
-        <span class="label">Email</span>
-        <span class="value"><span id="mailText">[removed]</span></span>
-        <span class="note">Fastest route for a brief or a quote</span>
-      </a>
-
       <a class="contact-link" href="https://github.com/sonyaiun" style="--tone:var(--teal);">
         <span class="label">GitHub</span>
         <span class="value">github.com/sonyaiun</span>
@@ -649,17 +639,6 @@
     };
     requestAnimationFrame(step);
   };
-
-  /* ------------------------------- Contact -------------------------------
-     The address is assembled here rather than written into the markup, so
-     the page never contains a mailto: for a harvester to lift. Without
-     JavaScript the visitor still sees a readable "name [at] domain" form. */
-  const mailLink = document.getElementById('mailLink');
-  if (mailLink) {
-    const address = `${mailLink.dataset.user}@${mailLink.dataset.domain}`;
-    mailLink.href = `mailto:${address}`;
-    document.getElementById('mailText').textContent = address;
-  }
 
   /* Local time is computed for a fixed zone rather than hard-coded: the
      offset is +1 in summer and 0 in winter, so a written-in "UTC+1" would
